@@ -139,11 +139,24 @@ Tests that check dates must pass explicit `-d`, `-s`, `-e` values so they do not
 
 ## Acceptance criteria
 
-- [ ] All commands above work as described; `stund --help` and every `stund <command> --help` read sensibly.
-- [ ] All listed tests pass.
-- [ ] `stund-cli` has no SQL and no direct `rusqlite` dependency.
-- [ ] `make check` passes.
+- [x] All commands above work as described; `stund --help` and every `stund <command> --help` read sensibly.
+- [x] All listed tests pass.
+- [x] `stund-cli` has no SQL and no direct `rusqlite` dependency.
+- [x] `make check` passes.
 
 ## Out of scope
 
 Shell completions, JSON output, editing or deleting entries from the CLI, interactive pickers.
+
+## Build notes
+
+- **`stund` without a command** prints the version and the database path (and creates the database), as it did in steps 01–02, followed by a pointer to `--help`.
+- **`stund list` shows the entries of a day in the order they happened**, days newest first. This follows the example above; the sentence "newest first" is read as applying to the days.
+- **Default activity:** `start` and `add` do not hand out a default activity that has been archived. The export still uses it, as step 05 specifies.
+- **`--client` without `--project`** and an unreadable date (`-d`, `-s`/`-e` of `list` and `export`) are usage errors from clap (exit code 2). Unreadable times and durations are core validation errors (exit code 1) with the core's message.
+- **Messages the plan left open:** `No activity named "X".`, `No client named "X".`, `Acme AB has no project named "X".`
+- **An empty range** prints only the `Total … 0:00` line.
+- **The export summary** says `1 entry` and `1 hour` in the singular, and names the destination `stdout` for `-o -`.
+- **A closed pipe is not an error:** `stund list | head -1` exits with code 0 instead of panicking.
+- **Layout:** argument definitions and `run` are in `main.rs`, text formatting in `format.rs` with its own unit tests (fixed time zone and clock). The end-to-end tests are in `tests/cli.rs`.
+- `add --help` shows the "one of `--end` / `--duration`" rule in its usage line.
