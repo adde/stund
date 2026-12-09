@@ -10,7 +10,7 @@ Each item below is a point where I had to choose, or something only you can do. 
 
 I could run commands on the Mac but could not see the screen or press keys. So I checked the app from the inside, with a temporary test hook that ran scripts in the app's real window and took pictures of it. That covered the behaviour and the layout. What is left takes a person, about ten minutes. Open `/Applications/Stund.app` and try:
 
-- [ ] The icon in the Dock looks right. Say if you want another one (item 15).
+- [ ] The icon in the Dock looks right. Say if you want another one (item 14).
 - [ ] The window opens without a white flash, also in dark mode.
 - [ ] The three window buttons sit well in the sidebar. The window drags by the sidebar top and by the toolbar; a double-click there zooms it.
 - [ ] `Cmd+1` … `Cmd+4`, `Cmd+N`, `Cmd+Enter` in the entry dialog, `Cmd+E` in Export, Escape.
@@ -37,85 +37,81 @@ Manual check 7 of step 11. It is the real test of the CSV format and only you ca
 
 GitHub has only the branch `steps-07-11`; there is no `main` there, and this clone has none either. Tell me if you want a `main` created from it, or the branch renamed.
 
-### 4. The work from the Mac is not pushed
-
-Everything done on the Mac is committed on `steps-07-11` in this clone. It has not been pushed to GitHub.
-
 ## What I did — say if you want it otherwise
 
-### 5. `stund` without a command
+### 4. `stund` without a command
 
 **What I did:** it prints the version and the database path, creates the database if it is missing, and points to `--help`.
 **Why:** steps 01 and 02 require exactly this of `cargo run -p stund-cli`; step 06 does not say what happens without a command.
 **Alternative:** print the help text, as most command-line tools do.
 
-### 6. Order of entries in `stund list`
+### 5. Order of entries in `stund list`
 
 **What I did:** days newest first, and inside a day the entries in the order they happened (09:00 before 13:00).
 **Why:** the example output in `plan/06-cli.md` shows this, while the sentence above it says "newest first". I followed the example.
 **Alternative:** newest first inside the day too, like the entry list in the app.
 
-### 7. An archived default activity
+### 6. An archived default activity
 
 **What I did:** `stund start`, `stund add` and the app leave the activity empty when the default activity has been archived. The export still writes its name for entries without an activity, as step 05 specifies.
 **Why:** archiving means "do not offer this for new entries"; the plan does not cover the combination.
 **Alternative:** keep using the default activity for new entries even when it is archived.
 
-### 8. Backup before a database upgrade
+### 7. Backup before a database upgrade
 
 **What I did:** the backup `stund.sqlite3.bak-v<n>` is written with SQLite's `VACUUM INTO` instead of a file copy.
 **Why:** a file copy can miss the most recent changes when the app and the CLI have the database open at the same time. The backup has the same name and content as the plan describes.
 **Alternative:** a plain file copy, as the plan words it.
 
-### 9. The window code is behind a Cargo feature (step 07)
+### 8. The window code is behind a Cargo feature (step 07)
 
 **What I did:** `stund-app` only pulls in Tauri when built with the feature `gui`, which is off by default. The Tauri CLI turns it on, so `make dev` and `make app` work as usual; `make check` on a Mac checks it too.
 **Why:** without the webview libraries Tauri does not compile, and then `cargo test --workspace` would fail on the Windows machine. With the feature off, the commands' logic still builds and is tested there.
 **Alternative:** always build Tauri, and accept that nothing in the workspace can be tested on Linux without the libraries.
 
-### 10. Colours changed for contrast (step 07)
+### 9. Colours changed for contrast (step 07)
 
 **What I did:** made muted text slightly darker, input borders clearly darker (45 % instead of 18 % black), and added separate colours for filled buttons and accent-coloured text in dark mode. A test now checks every pairing.
 **Why:** the plan's own rule (4.5 : 1 for text, 3 : 1 for control borders) failed with its starting values.
 **Alternative:** input borders as faint as macOS draws them. They would look more native and fail the rule.
 
-### 11. Column widths in the entry list (step 08)
+### 10. Column widths in the entry list (step 08)
 
 **What I did:** narrower fixed columns than the plan lists (ticket 80, project 168, activity 104, time 100, duration 44, actions 72).
 **Why:** the plan's widths add up to more than the window allows; the description would have had 50–150 px.
 **Alternative:** keep the plan's widths and hide the Activity column at the default window size.
 
-### 12. "Load older entries" (step 08)
+### 11. "Load older entries" (step 08)
 
 **What I did:** the button is shown exactly when older entries exist; the backend reports that.
 **Why:** the plan's rule (hide after two loads that found nothing) leaves a pointless button on a new database and no way to reach old entries after a long break.
 **Alternative:** the plan's rule.
 
-### 13. An entry shorter than a minute can be edited (step 09, found on the Mac)
+### 12. An entry shorter than a minute can be edited (step 09, found on the Mac)
 
 **What I did:** an entry that starts and ends within the same minute can be opened and saved, for example to give it a project. Its times are kept to the second.
 **Why:** the form shows such an entry with the same start and end, and the plan's rule "start equal to end is an error" then blocked `Save`. The entry could only be deleted.
 **Alternative:** the plan's rule without the exception.
 
-### 14. Changing the default activity updates the idle timer card (step 08, found on the Mac)
+### 13. Changing the default activity updates the idle timer card (step 08, found on the Mac)
 
 **What I did:** after `Make default` on another activity, the timer card preselects it at once, unless you had already picked a different activity for the next timer.
 **Why:** before, the card kept the old default until one timer had been started, which fails manual check 7 of step 10.
 **Alternative:** none that passes the check.
 
-### 15. The icon (step 12)
+### 14. The icon (step 12)
 
 **What I did:** a white stopwatch on a blue gradient tile. The source is `app/app-icon.svg`.
 **Why:** the plan suggests a stopwatch or a play triangle in the app's accent blue.
 **Alternative:** any other glyph or colour; changing the SVG and running two commands (in the step's build notes) replaces every size.
 
-### 16. How the white flash is avoided (step 12)
+### 15. How the white flash is avoided (step 12)
 
 **What I did:** the window is created hidden and shown when the page has loaded.
 **Why:** the other way the plan offers, a window background colour in the configuration, takes one value and cannot match both light and dark.
 **Alternative:** set the background colour from Rust by theme before showing the window. It is only worth doing if you still see a flash.
 
-### 17. Sidebar translucency and the menu bar item (step 12)
+### 16. Sidebar translucency and the menu bar item (step 12)
 
 **What I did:** neither. The sidebar has its solid colour.
 **Why:** the plan says to keep translucency only if it looks right in both modes, in full screen and with the window inactive, and I cannot judge that without seeing the screen. The menu bar item is a stretch goal to be built only when asked for.
