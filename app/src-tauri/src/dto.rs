@@ -27,6 +27,8 @@ pub struct Snapshot {
     pub days: Vec<Day>,
     /// Finished entries dated `week_start..=today`.
     pub week_finished_seconds: i64,
+    /// Whether entries exist that started before `history_from`.
+    pub has_older: bool,
 }
 
 /// The finished entries of one local date.

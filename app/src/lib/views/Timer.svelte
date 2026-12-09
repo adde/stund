@@ -1,9 +1,24 @@
 <script lang="ts">
-  import Clock from '@lucide/svelte/icons/clock'
-  import EmptyState from '../components/EmptyState.svelte'
+  import Plus from '@lucide/svelte/icons/plus'
+  import Button from '../components/Button.svelte'
+  import EntryList from '../components/EntryList.svelte'
+  import StaleTimerBanner from '../components/StaleTimerBanner.svelte'
+  import TimerCard from '../components/TimerCard.svelte'
   import View from '../components/View.svelte'
 </script>
 
 <View title="Timer">
-  <EmptyState icon={Clock} title="Timer" detail="This view is built in a later step." />
+  {#snippet actions()}
+    <Button icon={Plus} disabled>Add entry</Button>
+  {/snippet}
+
+  <!-- The card stays put; the list scrolls beneath it. -->
+  {#snippet pinned()}
+    <div class="pt-1 pb-3">
+      <TimerCard />
+      <StaleTimerBanner />
+    </div>
+  {/snippet}
+
+  <EntryList />
 </View>

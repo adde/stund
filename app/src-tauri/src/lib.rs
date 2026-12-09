@@ -45,7 +45,11 @@ mod gui {
             .manage(AppState::new(db))
             .invoke_handler(tauri::generate_handler![
                 commands::snapshot::cmd::get_snapshot,
+                commands::timer::cmd::start_timer,
                 commands::timer::cmd::stop_timer,
+                commands::timer::cmd::discard_timer,
+                commands::timer::cmd::update_running_meta,
+                commands::timer::cmd::continue_entry,
             ])
             .setup(|app| {
                 watcher::start(app.handle().clone());

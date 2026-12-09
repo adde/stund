@@ -153,10 +153,32 @@ Browser mode first (layout and interaction), then the real app with `STUND_DB=/t
 ## Acceptance criteria
 
 - [ ] All ten manual checks pass (8 only if step 06 is built).
-- [ ] Listed tests pass; `make check` passes.
+- [x] Listed tests pass; `make check` passes.
 - [ ] The project picker is fully usable by keyboard and announces its options to a screen reader (check with VoiceOver on the Mac).
-- [ ] No rule from the core is re-implemented in the frontend.
+- [x] No rule from the core is re-implemented in the frontend.
 
 ## Out of scope
 
 Editing and deleting entries (09), catalog screens (10), export (11), idle detection, drag-and-drop.
+
+## Build notes
+
+Built 2026-12-09 on Linux; looked at in headless Chromium against the mock, light and dark.
+
+### Still to do on a Mac
+
+Manual checks 3 (the `PROJ-1 | Fix login` split — the mock does not normalise; the Rust test `the_pipe_shorthand_shows_up_in_the_snapshot` covers the backend side), 5 (quit and relaunch), 8 (the CLI while the app is open) and 9 with real data need the real app. VoiceOver on the project picker has not been tried. Checks 1, 2, 4, 6, 7 and 10 were done in the browser.
+
+### Deviations
+
+- **Column widths of the entry list.** The widths in the table above add up to 728 px with gaps, but the content area is 776 px at the default window size and 880 px at most, which would leave 50–150 px for the description. Used instead: ticket 80, project 168, activity 104, time range 100, duration 44, actions 72 (three compact icon buttons), gaps 10. All columns are visible at the default window size with about 150 px of description; Activity is hidden below a list width of 760 px and Ticket below 640 px. At the minimum window size the description still has about 130 px.
+- **"Load older entries" is shown exactly when there are older entries.** The snapshot has a new field `hasOlder`, from a new core function `Db::has_entries_before(t)`. This replaces the rule "hide after two loads that found nothing", which would have left a pointless button on a new database and no way to reach old entries after a long break. When the visible period is empty but older entries exist, the empty state says `Nothing since <date>` instead of `No time tracked yet`.
+- **No focus ring on the two borderless inputs of the card.** A 3 px ring around the large description field dominated the screen when the app opened. The field gets a faint tint while focused and the caret shows the position.
+- **After the card saves a change it always takes the saved values back**, also when the field still has the focus (Enter). That is what makes `PROJ-1 | Fix login` + Enter show the split at once.
+- **A failed save of the running entry** (for example a description that is too long) shows the core's message as a toast and the field goes back to the saved text.
+- **The default activity is preselected only when it is not archived**, the same choice as in the CLI.
+- **Row actions** use the compact icon button (24 px). Edit and Delete are disabled until step 09, as is `Add entry`.
+- **The mock** sorts names like the core (plain lowercase order, `Å` last) and has three entries older than two weeks so that loading older entries can be tried.
+- `--fg-faint` was darkened in light mode and lightened in dark mode (`#86868B` / `#7C7C80`) so placeholders and the idle clock reach 3 : 1; the contrast test covers it.
+- Pure helpers and their tests: `tree.ts` (`filterTree`), `totals.ts` (`dayTotal`, `weekTotal`), `timerBuffer.ts` (`syncBuffer`), `dates.ts` (`shiftDate`). The Timer view's state is in `state/timer.svelte.ts`.
+

@@ -75,6 +75,7 @@ pub fn get_snapshot_impl<Tz: TimeZone>(
         running,
         days,
         week_finished_seconds,
+        has_older: db.has_entries_before(start_of_day_utc(history_from, tz))?,
     })
 }
 
@@ -171,6 +172,7 @@ mod tests {
         assert!(snapshot.days.is_empty());
         assert_eq!(snapshot.running, None);
         assert_eq!(snapshot.week_finished_seconds, 0);
+        assert!(!snapshot.has_older);
         assert_eq!(snapshot.tree.len(), 1);
         assert_eq!(snapshot.activities.len(), 2);
         assert_eq!(snapshot.default_activity_id, Some(f.programming));
@@ -295,9 +297,12 @@ mod tests {
         let dates: Vec<NaiveDate> = snapshot.days.iter().map(|day| day.date).collect();
         assert_eq!(dates, [date("2026-11-25")]);
 
+        assert!(snapshot.has_older);
+
         let older = f.snapshot(Some("2026-11-01"), NOW);
         assert_eq!(older.history_from, date("2026-11-01"));
         assert_eq!(older.days.len(), 2);
+        assert!(!older.has_older);
     }
 
     #[test]
@@ -355,6 +360,7 @@ mod tests {
                 "activities",
                 "days",
                 "defaultActivityId",
+                "hasOlder",
                 "historyFrom",
                 "running",
                 "today",

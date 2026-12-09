@@ -330,6 +330,19 @@ fn list_entries_includes_from_and_excludes_to() {
 }
 
 #[test]
+fn has_entries_before_looks_at_the_start() {
+    let db = db();
+    let nine = utc("2026-12-08 09:00:00");
+    assert!(!db.has_entries_before(nine).unwrap());
+
+    db.create_entry(&described("work"), nine, utc("2026-12-08 10:00:00"))
+        .unwrap();
+    assert!(!db.has_entries_before(nine).unwrap());
+    assert!(db.has_entries_before(utc("2026-12-08 09:00:01")).unwrap());
+    assert!(!db.has_entries_before(utc("2026-12-08 08:59:59")).unwrap());
+}
+
+#[test]
 fn list_entries_includes_the_running_entry() {
     let mut db = db();
     let running = db

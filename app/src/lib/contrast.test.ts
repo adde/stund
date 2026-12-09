@@ -109,6 +109,9 @@ const NON_TEXT: Array<[string, string[]]> = [
   ['--running', ['--bg-sidebar']], // running dot
   ['--running', ['--bg-surface']], // running bar on the timer card
   ['--fg-muted', ['--bg']], // icons
+  ['--fg-faint', ['--bg']], // placeholders, decorative icons
+  ['--fg-faint', ['--bg-surface']], // the idle clock
+  ['--fg-faint', ['--bg-subtle']], // placeholders in text fields
   ['--border-strong', ['--bg']], // input borders
   ['--border-strong', ['--bg-surface']],
   ['--accent-fill', ['--bg']], // primary button against the page

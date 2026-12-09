@@ -325,6 +325,17 @@ impl Db {
         Ok(entries)
     }
 
+    /// Whether any entry started before `t`. Lets a list that shows recent
+    /// entries offer to load older ones only when there are some.
+    pub fn has_entries_before(&self, t: DateTime<Utc>) -> Result<bool> {
+        let found = self.conn.query_row(
+            "SELECT EXISTS (SELECT 1 FROM time_entries WHERE start_ts < ?1)",
+            [ceil_seconds(t)],
+            |row| row.get(0),
+        )?;
+        Ok(found)
+    }
+
     /// Entries whose local start date is within `first..=last`, newest first.
     pub fn list_entries_for_dates<Tz: TimeZone>(
         &self,

@@ -2,7 +2,7 @@
 // Tauri's `invoke` themselves.
 
 import { isTauri } from '@tauri-apps/api/core'
-import type { DateString, Snapshot } from '../types'
+import type { DateString, EntryMeta, Snapshot } from '../types'
 import { tauriApi } from './tauri'
 
 /** Stops listening when called. */
@@ -10,7 +10,16 @@ export type Unlisten = () => void
 
 export interface Api {
   getSnapshot(historyFrom: DateString | null): Promise<Snapshot>
+
+  /** Starts a timer, stopping the running one first. */
+  startTimer(meta: EntryMeta): Promise<void>
   stopTimer(): Promise<void>
+  discardTimer(): Promise<void>
+  /** Changes the classification of the running entry. */
+  updateRunningMeta(meta: EntryMeta): Promise<void>
+  /** Starts a timer with the classification of an existing entry. */
+  continueEntry(id: number): Promise<void>
+
   /** Another process (the CLI) wrote to the database. */
   onDataChanged(callback: () => void): Promise<Unlisten>
   /** Local midnight passed. */

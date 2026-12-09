@@ -96,6 +96,16 @@ export interface Snapshot {
   /** Newest first. The running entry is not in any day. */
   days: Day[]
   weekFinishedSeconds: number
+  /** Whether entries exist that started before `historyFrom`. */
+  hasOlder: boolean
+}
+
+/** The user-editable classification of an entry. */
+export interface EntryMeta {
+  projectId: number | null
+  activityId: number | null
+  ticket: string
+  description: string
 }
 
 export type ViewId = 'timer' | 'projects' | 'activities' | 'export'

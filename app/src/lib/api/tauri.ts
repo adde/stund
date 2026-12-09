@@ -3,7 +3,13 @@
 
 import { invoke } from '@tauri-apps/api/core'
 import { listen } from '@tauri-apps/api/event'
-import { AppError, type DateString, type ErrorKind, type Snapshot } from '../types'
+import {
+  AppError,
+  type DateString,
+  type EntryMeta,
+  type ErrorKind,
+  type Snapshot,
+} from '../types'
 import type { Api, Unlisten } from './index'
 
 const KINDS: readonly ErrorKind[] = ['validation', 'conflict', 'inUse', 'notFound', 'internal']
@@ -37,7 +43,11 @@ function on(event: string, callback: () => void): Promise<Unlisten> {
 
 export const tauriApi: Api = {
   getSnapshot: (historyFrom: DateString | null) => call<Snapshot>('get_snapshot', { historyFrom }),
+  startTimer: (meta: EntryMeta) => call<void>('start_timer', { meta }),
   stopTimer: () => call<void>('stop_timer'),
+  discardTimer: () => call<void>('discard_timer'),
+  updateRunningMeta: (meta: EntryMeta) => call<void>('update_running_meta', { meta }),
+  continueEntry: (id: number) => call<void>('continue_entry', { id }),
   onDataChanged: (callback) => on('data-changed', callback),
   onDayChanged: (callback) => on('day-changed', callback),
 }

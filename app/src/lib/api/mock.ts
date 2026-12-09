@@ -13,6 +13,7 @@ import type {
   ClientWithProjects,
   DateString,
   Day,
+  EntryMeta,
   EntryRow,
   Project,
   ProjectRef,
@@ -79,8 +80,11 @@ function mondayOf(date: DateString): DateString {
   return addDays(date, -((weekday(date) + 6) % 7))
 }
 
-const byName = <T extends { name: string }>(a: T, b: T) =>
-  a.name.toLowerCase().localeCompare(b.name.toLowerCase())
+// Plain lowercase ordering, like the core: no locale collation, so Å sorts last.
+const byName = <T extends { name: string }>(a: T, b: T) => {
+  const [x, y] = [a.name.toLowerCase(), b.name.toLowerCase()]
+  return x < y ? -1 : x > y ? 1 : 0
+}
 
 function createStore(variant: string | null): MockStore {
   const store: MockStore = {
@@ -139,6 +143,19 @@ function createStore(variant: string | null): MockStore {
         end: at(date, p.to[0], p.to[1]),
       })
     }
+  }
+  // Older than the two weeks shown at first.
+  for (const back of [20, 21, 45]) {
+    const date = addDays(today, -back)
+    store.entries.push({
+      id: store.nextId++,
+      projectId: 3,
+      activityId: 1,
+      ticket: '',
+      description: 'Äldre arbete',
+      start: at(date, 9, 0),
+      end: at(date, 12, 0),
+    })
   }
   const yesterday = addDays(today, -1)
   store.entries.push(
@@ -240,18 +257,42 @@ function snapshot(store: MockStore, historyFrom: DateString | null): Snapshot {
     weekFinishedSeconds: finished
       .filter((row) => row.date >= weekStart && row.date <= today)
       .reduce((sum, row) => sum + (row.seconds ?? 0), 0),
+    hasOlder: store.entries.some((entry) => localDate(entry.start) < from),
   }
+}
+
+function stopRunning(store: MockStore): void {
+  for (const entry of store.entries) {
+    if (entry.end === null) entry.end = Math.max(nowSeconds(), entry.start)
+  }
+}
+
+function startTimer(store: MockStore, meta: EntryMeta): void {
+  stopRunning(store)
+  store.entries.push({ id: store.nextId++, ...meta, start: nowSeconds(), end: null })
 }
 
 export function createMockApi(variant: string | null): Api {
   const store = createStore(variant)
   return {
     getSnapshot: async (historyFrom) => snapshot(store, historyFrom),
-    stopTimer: async () => {
-      for (const entry of store.entries) {
-        if (entry.end === null) entry.end = Math.max(nowSeconds(), entry.start)
-      }
+
+    startTimer: async (meta) => startTimer(store, meta),
+    stopTimer: async () => stopRunning(store),
+    discardTimer: async () => {
+      store.entries = store.entries.filter((entry) => entry.end !== null)
     },
+    updateRunningMeta: async (meta) => {
+      const running = store.entries.find((entry) => entry.end === null)
+      if (running) Object.assign(running, meta)
+    },
+    continueEntry: async (id) => {
+      const source = store.entries.find((entry) => entry.id === id)
+      if (!source) return
+      const { projectId, activityId, ticket, description } = source
+      startTimer(store, { projectId, activityId, ticket, description })
+    },
+
     // Nothing else writes to the mock, and the page is reloaded more often
     // than midnight passes.
     onDataChanged: async () => () => {},

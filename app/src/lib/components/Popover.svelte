@@ -34,7 +34,9 @@
   let panel = $state<HTMLDivElement>()
   let position = $state<{ left: number; top: number } | null>(null)
 
-  // Fixed positioning, so that a scrolling list or a dialog cannot clip the panel.
+  // Fixed positioning, so that a scrolling list or a dialog cannot clip the
+  // panel. Until it has been placed the panel is transparent rather than
+  // hidden, because a hidden element cannot take the focus.
   function place() {
     if (!anchor || !panel) return
     const a = anchor.getBoundingClientRect()
@@ -97,7 +99,7 @@
     style:top="{position?.top ?? 0}px"
     style:width={width ? `${width}px` : undefined}
     style:max-height={maxHeight ? `${maxHeight}px` : undefined}
-    style:visibility={position ? 'visible' : 'hidden'}
+    style:opacity={position ? undefined : '0'}
     class="fixed z-50 flex flex-col overflow-hidden rounded-card bg-surface text-fg shadow-popover"
   >
     {@render children()}
