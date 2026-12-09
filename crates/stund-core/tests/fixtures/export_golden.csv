@@ -1,0 +1,5 @@
+Datum,Artikel,Tid (timmar),Kund,Projekt,Aktivitet,Ärendenummer,Beskrivning
+2026-12-08,Normal,0.5,Acme AB,Webshop,Möte,,"Standup, planning"
+2026-12-08,Normal,1.5,Acme AB,Webshop,Programmering,PROJ-123,Did some work
+2026-12-07,Normal,1,Acme AB,Webshop,Programmering,OPS-9,
+2026-12-07,Normal,4,"Nordic ""Fika"" Co",Intranät,Programmering,,"Said ""hej"""

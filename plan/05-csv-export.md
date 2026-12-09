@@ -234,11 +234,19 @@ Store the expected text in `stund-core/tests/fixtures/export_golden.csv` and com
 
 ## Acceptance criteria
 
-- [ ] The golden test passes byte for byte.
-- [ ] All other listed tests pass.
-- [ ] No dependency on the `csv` crate.
-- [ ] `make check` passes.
+- [x] The golden test passes byte for byte.
+- [x] All other listed tests pass.
+- [x] No dependency on the `csv` crate.
+- [x] `make check` passes.
 
 ## Out of scope
 
 Other export formats, other delimiters, a decimal comma, merging entries, configurable rounding, importing.
+
+## Build notes
+
+- The format was checked once more against `src/main.go` of ttsync (`createCsv`, `getDuration`, `getActivity`); it matches this file.
+- **`export::csv_text(rows)`** was added: the whole file as a `String`. `write_csv` writes exactly that.
+- **`write_csv_file`** removes the `.tmp` file again if writing or renaming fails.
+- **An entry that is running and has no project** is reported as `Running`.
+- The serialisation test for `ExportReport` and `SkipReason` is in `export.rs`; the golden file and the integration cases are in `tests/export.rs`. One more case was added: two ten-minute entries export as two half hours (each entry is rounded on its own).
