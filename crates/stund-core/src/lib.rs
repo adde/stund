@@ -7,11 +7,18 @@
 
 pub mod catalog;
 pub mod db;
+pub mod entries;
 pub mod error;
 pub mod model;
 pub mod settings;
+pub mod timer;
+pub mod timeutil;
 
 pub use catalog::{PROJECT_COLORS, ProjectChange, normalize_name};
 pub use db::{Db, default_db_path};
+pub use entries::{DayGroup, group_by_day, total_seconds};
 pub use error::{Error, Result};
-pub use model::{Activity, Client, ClientWithProjects, Project};
+pub use model::{
+    Activity, ActivityRef, Client, ClientWithProjects, EntryDetails, EntryMeta, Project,
+    ProjectRef, TimeEntry,
+};

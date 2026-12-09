@@ -257,11 +257,24 @@ Time helpers
 
 ## Acceptance criteria
 
-- [ ] Every function in the API sections exists with the stated behaviour.
-- [ ] All listed tests pass, and none of them calls `Utc::now()` or uses `chrono::Local`.
-- [ ] `stund-core` contains no call to `Utc::now()` or `Local` outside tests and doc comments (`grep` to verify).
-- [ ] `make check` passes.
+- [x] Every function in the API sections exists with the stated behaviour.
+- [x] All listed tests pass, and none of them calls `Utc::now()` or uses `chrono::Local`.
+- [x] `stund-core` contains no call to `Utc::now()` or `Local` outside tests and doc comments (`grep` to verify).
+- [x] `make check` passes.
 
 ## Out of scope
 
 Export rounding (step 05). Idle detection. Overlap warnings. Splitting entries at midnight.
+
+## Build notes
+
+- **Messages the plan left open** (all `Validation`):
+  - `update_entry` on the running entry with an end: `A running timer has no end time. Stop the timer first.`
+  - `update_entry` on a finished entry without an end: `A finished entry needs an end time. Start a new timer instead.`
+  - `resolve_manual_times` when the date cannot be advanced: `The date is out of range.`
+- **`list_entries_for_dates`** queries a range of instants that is 25 hours wider on each side and then keeps exactly the entries whose `local_date` is within the dates. The result is always consistent with `group_by_day` and the export, also on days when the clock is moved across midnight. With `first > last` it returns an empty list.
+- **`start_of_day_utc` in a DST gap** finds the first existing instant with a binary search over seconds; tested with `America/Santiago`, where 2019-09-08 began at 01:00.
+- **Parsing is strict where the plan's tables are:** minutes and seconds in `H:MM[:SS]` need two digits; only hours may be decimal (`1.5m` is rejected); a negative but otherwise readable duration gets `Duration must be greater than zero.` Hours are computed in integers, so `0.25h` is exactly 900.
+- **Additions to the API:** `TimeEntry::meta()`, `timeutil::add_seconds(start, seconds)` (overflow-safe `start + duration`, used by the CLI; error `The duration is too long.`).
+- **Write transactions use `BEGIN IMMEDIATE`** so that a second process waits for the lock instead of failing halfway.
+- Tests are in `tests/entries.rs` and `tests/timer.rs` (public API only); the time helpers are tested inside `timeutil.rs`.
