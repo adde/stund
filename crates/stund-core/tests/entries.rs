@@ -330,6 +330,31 @@ fn list_entries_includes_from_and_excludes_to() {
 }
 
 #[test]
+fn latest_entry_is_the_one_that_started_last() {
+    let mut db = db();
+    assert_eq!(db.latest_entry().unwrap(), None);
+
+    let nine = utc("2026-12-08 09:00:00");
+    let early = db
+        .create_entry(&described("early"), nine, utc("2026-12-08 10:00:00"))
+        .unwrap();
+    assert_eq!(db.latest_entry().unwrap().unwrap().entry, early);
+
+    db.create_entry(
+        &described("earlier still"),
+        utc("2026-12-07 09:00:00"),
+        utc("2026-12-07 10:00:00"),
+    )
+    .unwrap();
+    assert_eq!(db.latest_entry().unwrap().unwrap().entry, early);
+
+    let running = db
+        .start_timer(&described("running"), utc("2026-12-08 11:00:00"))
+        .unwrap();
+    assert_eq!(db.latest_entry().unwrap().unwrap().entry, running);
+}
+
+#[test]
 fn has_entries_before_looks_at_the_start() {
     let db = db();
     let nine = utc("2026-12-08 09:00:00");

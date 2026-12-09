@@ -108,4 +108,41 @@ export interface EntryMeta {
   description: string
 }
 
+/** Which of the three time fields of the entry form was just committed. */
+export type TimeField = 'start' | 'end' | 'duration'
+
+/** The add/edit entry form. The texts hold what is in the inputs. */
+export interface EntryForm {
+  /** `null` for a new entry. */
+  id: number | null
+  running: boolean
+  meta: EntryMeta
+  /** Labels a selected project that is archived. */
+  project: ProjectRef | null
+  /** Labels a selected activity that is archived. */
+  activity: ActivityRef | null
+  date: DateString
+  startText: string
+  /** Empty while running. */
+  endText: string
+  /** Empty while running. */
+  durationText: string
+  lastEdited: 'end' | 'duration'
+  /** Unix seconds of the stored start, for an entry being edited. */
+  originalStart: number | null
+  originalEnd: number | null
+}
+
+/** A form after the backend re-derived its linked fields. */
+export interface FormCheck {
+  form: EntryForm
+  startError: string | null
+  endError: string | null
+  durationError: string | null
+  endsNextDay: boolean
+  /** The duration is above 16 hours. */
+  longWarning: boolean
+  canSave: boolean
+}
+
 export type ViewId = 'timer' | 'projects' | 'activities' | 'export'

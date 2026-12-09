@@ -189,10 +189,32 @@ Frontend
 ## Acceptance criteria
 
 - [ ] All listed tests pass; the nine manual checks pass.
-- [ ] Every way of opening the dialog from the table at the top works.
-- [ ] The frontend contains no time or duration parsing.
-- [ ] `make check` passes.
+- [x] Every way of opening the dialog from the table at the top works.
+- [x] The frontend contains no time or duration parsing.
+- [x] `make check` passes.
 
 ## Out of scope
 
 Undo, bulk edit, duplicating entries, a calendar view, overlap warnings.
+
+## Build notes
+
+Built 2026-12-09 on Linux; the dialog was exercised in headless Chromium against the mock, light and dark.
+
+### Still to do on a Mac
+
+The mock's `recalc` returns the form unchanged, so manual checks 2, 3 and 4 (the linked fields and the message under a field) and 5, 6 and 7 with real data need the real app. Their rules are covered by the 25 tests in `stund-core/tests/entry_form.rs`. Checks 1, 8 and 9 were done in the browser: add with `Ctrl+N` and `Ctrl+Enter`, delete from a row and from inside the dialog, Escape returning the focus to the button that opened the dialog.
+
+### Deviations
+
+- **`EntryForm.activity`** was added next to `project`, so that an archived activity on an entry being edited still shows in the select. Without it the select would show `No activity` for such an entry.
+- **`new_form` just after midnight.** The default is "the last hour", so at 00:22 the start is 23:20 on the previous day and the form's date is that day. The table above says "today"; with today's date the hour would lie in the future.
+- **Durations are whole minutes in the form.** A typed duration is cut to whole minutes; less than one minute is `Duration must be at least one minute.` For an edited entry the duration shown is the difference between the two times shown (09:00:37–10:20:12 shows `1:20`), so the three fields agree with each other.
+- **Keeping seconds** compares the local date and minute of the stored instant with what the form resolves to, as specified. This also keeps an entry in the repeated hour of the autumn clock change on its instant (tested).
+- **Core additions:** `Db::latest_entry()`, for the project a new entry starts with. A project is suggested only when it can still be picked (neither it nor its client archived), and the default activity only when it is not archived.
+- **Enter in Description or Ticket saves**, like `Cmd+Enter`. Enter in a time field commits that field.
+- **Errors from saving** of kind `validation`, `notFound`, `conflict` and `inUse` are shown above the buttons and the dialog stays open; anything else is a toast.
+- **`Cmd+N` and `Cmd+1…4` are ignored while a dialog is open.**
+- **Deleting from inside the dialog** opens the confirmation on top of it; confirming closes both.
+- The dialog and the delete confirmation are mounted once in `App.svelte` and driven by `state/entryDialog.svelte.ts`, because they are opened from several places.
+

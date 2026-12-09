@@ -2,6 +2,7 @@
   import { api } from '../api'
   import { formatHm } from '../format'
   import { act, app } from '../state/app.svelte'
+  import { openEditEntry } from '../state/entryDialog.svelte'
   import { timer } from '../state/timer.svelte'
   import Button from './Button.svelte'
 
@@ -26,6 +27,7 @@
       <span class="tabular-nums">{formatHm(app.runningElapsed)}</span>.
     </p>
     <Button size="compact" onclick={() => act(() => api.stopTimer())}>Stop now</Button>
+    <Button size="compact" onclick={() => openEditEntry(running.id)}>Edit…</Button>
     <Button variant="ghost" size="compact" onclick={() => (timer.dismissedStaleId = running.id)}>
       Dismiss
     </Button>

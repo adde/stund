@@ -325,6 +325,19 @@ impl Db {
         Ok(entries)
     }
 
+    /// The entry with the latest start, running or not.
+    pub fn latest_entry(&self) -> Result<Option<EntryDetails>> {
+        let latest = self
+            .conn
+            .query_row(
+                &format!("{SELECT_DETAILS} {NEWEST_FIRST} LIMIT 1"),
+                [],
+                details_from_row,
+            )
+            .optional()?;
+        Ok(latest)
+    }
+
     /// Whether any entry started before `t`. Lets a list that shows recent
     /// entries offer to load older ones only when there are some.
     pub fn has_entries_before(&self, t: DateTime<Utc>) -> Result<bool> {

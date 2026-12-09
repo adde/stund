@@ -50,6 +50,11 @@ mod gui {
                 commands::timer::cmd::discard_timer,
                 commands::timer::cmd::update_running_meta,
                 commands::timer::cmd::continue_entry,
+                commands::entries::cmd::entry_form_new,
+                commands::entries::cmd::entry_form_edit,
+                commands::entries::cmd::entry_form_recalc,
+                commands::entries::cmd::entry_form_save,
+                commands::entries::cmd::delete_entry,
             ])
             .setup(|app| {
                 watcher::start(app.handle().clone());

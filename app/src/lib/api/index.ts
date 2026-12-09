@@ -2,7 +2,7 @@
 // Tauri's `invoke` themselves.
 
 import { isTauri } from '@tauri-apps/api/core'
-import type { DateString, EntryMeta, Snapshot } from '../types'
+import type { DateString, EntryForm, EntryMeta, FormCheck, Snapshot, TimeField } from '../types'
 import { tauriApi } from './tauri'
 
 /** Stops listening when called. */
@@ -19,6 +19,15 @@ export interface Api {
   updateRunningMeta(meta: EntryMeta): Promise<void>
   /** Starts a timer with the classification of an existing entry. */
   continueEntry(id: number): Promise<void>
+
+  /** A form for a new entry, with its defaults. */
+  entryFormNew(): Promise<EntryForm>
+  entryFormEdit(id: number): Promise<EntryForm>
+  /** Re-derives start, end and duration after `edited` was committed. */
+  entryFormRecalc(form: EntryForm, edited: TimeField): Promise<FormCheck>
+  /** Creates or updates the entry, depending on `form.id`. */
+  entryFormSave(form: EntryForm): Promise<void>
+  deleteEntry(id: number): Promise<void>
 
   /** Another process (the CLI) wrote to the database. */
   onDataChanged(callback: () => void): Promise<Unlisten>

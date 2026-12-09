@@ -7,12 +7,14 @@
 // `?mock=idle` starts without a running timer, `?mock=stale` with one that has
 // run for 14 hours, and `?mock=empty` with an empty database.
 
+import { AppError } from '../types'
 import type {
   Activity,
   Client,
   ClientWithProjects,
   DateString,
   Day,
+  EntryForm,
   EntryMeta,
   EntryRow,
   Project,
@@ -272,6 +274,65 @@ function startTimer(store: MockStore, meta: EntryMeta): void {
   store.entries.push({ id: store.nextId++, ...meta, start: nowSeconds(), end: null })
 }
 
+const hm = (seconds: number) => `${Math.floor(seconds / 3600)}:${pad(Math.floor((seconds % 3600) / 60))}`
+
+function newForm(store: MockStore): EntryForm {
+  const end = Math.floor(nowSeconds() / 300) * 300
+  const start = end - 3600
+  const latest = [...store.entries].sort((a, b) => b.start - a.start)[0]
+  const project = projectRef(store, latest?.projectId ?? null)
+  return {
+    id: null,
+    running: false,
+    meta: { projectId: project?.id ?? null, activityId: store.defaultActivityId, ticket: '', description: '' },
+    project,
+    activity: null,
+    date: localDate(start),
+    startText: localTime(start),
+    endText: localTime(end),
+    durationText: '1:00',
+    lastEdited: 'end',
+    originalStart: null,
+    originalEnd: null,
+  }
+}
+
+function editForm(store: MockStore, entry: MockEntry): EntryForm {
+  const row = entryRow(store, entry)
+  return {
+    id: entry.id,
+    running: entry.end === null,
+    meta: { projectId: entry.projectId, activityId: entry.activityId, ticket: entry.ticket, description: entry.description },
+    project: row.project,
+    activity: row.activity,
+    date: row.date,
+    startText: row.startTime,
+    endText: row.endTime ?? '',
+    durationText: entry.end === null ? '' : hm(entry.end - entry.start),
+    lastEdited: 'end',
+    originalStart: entry.start,
+    originalEnd: entry.end,
+  }
+}
+
+/** Reads `HH:MM` on a date. The mock does not validate: anything else is midnight. */
+function timeOn(date: DateString, text: string): number {
+  const [hours = 0, minutes = 0] = text.split(':').map((part) => Number(part) || 0)
+  return at(date, hours, minutes)
+}
+
+function saveForm(store: MockStore, form: EntryForm): void {
+  const start = timeOn(form.date, form.startText)
+  let end: number | null = null
+  if (!form.running) {
+    end = timeOn(form.date, form.endText)
+    if (end <= start) end = timeOn(addDays(form.date, 1), form.endText)
+  }
+  const existing = store.entries.find((entry) => entry.id === form.id)
+  if (existing) Object.assign(existing, form.meta, { start, end })
+  else store.entries.push({ id: store.nextId++, ...form.meta, start, end })
+}
+
 export function createMockApi(variant: string | null): Api {
   const store = createStore(variant)
   return {
@@ -291,6 +352,27 @@ export function createMockApi(variant: string | null): Api {
       if (!source) return
       const { projectId, activityId, ticket, description } = source
       startTimer(store, { projectId, activityId, ticket, description })
+    },
+
+    entryFormNew: async () => newForm(store),
+    entryFormEdit: async (id) => {
+      const entry = store.entries.find((candidate) => candidate.id === id)
+      if (!entry) throw new AppError('notFound', 'That entry no longer exists.')
+      return editForm(store, entry)
+    },
+    // No parsing here: the form comes back as it was and can always be saved.
+    entryFormRecalc: async (form) => ({
+      form,
+      startError: null,
+      endError: null,
+      durationError: null,
+      endsNextDay: false,
+      longWarning: false,
+      canSave: true,
+    }),
+    entryFormSave: async (form) => saveForm(store, form),
+    deleteEntry: async (id) => {
+      store.entries = store.entries.filter((entry) => entry.id !== id)
     },
 
     // Nothing else writes to the mock, and the page is reloaded more often

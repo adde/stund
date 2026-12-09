@@ -6,9 +6,12 @@ import { listen } from '@tauri-apps/api/event'
 import {
   AppError,
   type DateString,
+  type EntryForm,
   type EntryMeta,
   type ErrorKind,
+  type FormCheck,
   type Snapshot,
+  type TimeField,
 } from '../types'
 import type { Api, Unlisten } from './index'
 
@@ -48,6 +51,12 @@ export const tauriApi: Api = {
   discardTimer: () => call<void>('discard_timer'),
   updateRunningMeta: (meta: EntryMeta) => call<void>('update_running_meta', { meta }),
   continueEntry: (id: number) => call<void>('continue_entry', { id }),
+  entryFormNew: () => call<EntryForm>('entry_form_new'),
+  entryFormEdit: (id: number) => call<EntryForm>('entry_form_edit', { id }),
+  entryFormRecalc: (form: EntryForm, edited: TimeField) =>
+    call<FormCheck>('entry_form_recalc', { form, edited }),
+  entryFormSave: (form: EntryForm) => call<void>('entry_form_save', { form }),
+  deleteEntry: (id: number) => call<void>('delete_entry', { id }),
   onDataChanged: (callback) => on('data-changed', callback),
   onDayChanged: (callback) => on('day-changed', callback),
 }

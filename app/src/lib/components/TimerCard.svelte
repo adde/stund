@@ -7,6 +7,7 @@
   import { api } from '../api'
   import { formatHms } from '../format'
   import { act, app } from '../state/app.svelte'
+  import { openEditEntry } from '../state/entryDialog.svelte'
   import { timer } from '../state/timer.svelte'
   import { EMPTY_META, metaOf, sameMeta, syncBuffer } from '../timerBuffer'
   import type { EntryMeta, Snapshot } from '../types'
@@ -120,12 +121,19 @@
       onblur={onTextBlur}
       class="h-10 min-w-0 flex-1 rounded-control bg-transparent px-2.5 text-section text-fg transition-colors duration-[120ms] focus:bg-hover focus-visible:outline-none"
     />
-    <span
-      class={['text-timer font-medium tabular-nums', running ? 'text-fg' : 'text-fg-faint']}
-      aria-label={running ? 'Elapsed time' : undefined}
-    >
-      {running ? formatHms(app.runningElapsed) : '0:00:00'}
-    </span>
+    {#if running}
+      <!-- Clicking the clock edits the running entry, for instance to move its start. -->
+      <button
+        type="button"
+        title="Edit the running entry"
+        onclick={() => openEditEntry(running.id)}
+        class="-mx-2 rounded-control px-2 text-timer font-medium text-fg tabular-nums transition-colors duration-[120ms] hover:bg-hover"
+      >
+        <span class="sr-only">Elapsed time: </span>{formatHms(app.runningElapsed)}
+      </button>
+    {:else}
+      <span class="text-timer font-medium text-fg-faint tabular-nums" aria-hidden="true">0:00:00</span>
+    {/if}
     <!-- Same place and size whether it starts or stops. -->
     {#if running}
       <button

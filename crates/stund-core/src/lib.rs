@@ -8,6 +8,7 @@
 pub mod catalog;
 pub mod db;
 pub mod entries;
+pub mod entry_form;
 pub mod error;
 pub mod export;
 pub mod model;
@@ -18,6 +19,7 @@ pub mod timeutil;
 pub use catalog::{PROJECT_COLORS, ProjectChange, normalize_name};
 pub use db::{Db, default_db_path};
 pub use entries::{DayGroup, group_by_day, total_seconds};
+pub use entry_form::{EntryForm, FormCheck, LastEdited, TimeField};
 pub use error::{Error, Result};
 pub use export::{ExportReport, ExportRow, SkipReason, SkippedEntry};
 pub use model::{

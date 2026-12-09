@@ -5,11 +5,12 @@
   import StaleTimerBanner from '../components/StaleTimerBanner.svelte'
   import TimerCard from '../components/TimerCard.svelte'
   import View from '../components/View.svelte'
+  import { openNewEntry } from '../state/entryDialog.svelte'
 </script>
 
 <View title="Timer">
   {#snippet actions()}
-    <Button icon={Plus} disabled>Add entry</Button>
+    <Button icon={Plus} onclick={openNewEntry}>Add entry</Button>
   {/snippet}
 
   <!-- The card stays put; the list scrolls beneath it. -->

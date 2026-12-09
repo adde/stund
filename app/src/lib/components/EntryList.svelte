@@ -7,7 +7,9 @@
   import { shiftDate } from '../dates'
   import { dayLabel, formatHm, timeRange } from '../format'
   import { act, app, refresh } from '../state/app.svelte'
+  import { openEditEntry, requestDelete } from '../state/entryDialog.svelte'
   import { dayTotal, weekTotal } from '../totals'
+  import type { EntryRow } from '../types'
   import Button from './Button.svelte'
   import ColorDot from './ColorDot.svelte'
   import EmptyState from './EmptyState.svelte'
@@ -19,6 +21,13 @@
 
   const snapshot = $derived(app.snapshot)
   let loading = $state(false)
+
+  function askDelete(row: EntryRow) {
+    requestDelete({
+      id: row.id,
+      summary: `${timeRange(row)} · ${row.description || 'No description'}`,
+    })
+  }
 
   async function loadOlder() {
     if (!snapshot || loading) return
@@ -70,7 +79,9 @@
           </div>
           <ul>
             {#each day.entries as row (row.id)}
+              <!-- Double-click edits; the Edit button does the same for the keyboard. -->
               <li
+                ondblclick={() => openEditEntry(row.id)}
                 class={[
                   'group grid h-9 items-center gap-2.5 rounded-row px-2',
                   'transition-colors duration-[120ms] ease-out hover:bg-hover focus-within:bg-hover',
@@ -120,8 +131,18 @@
                     size="compact"
                     onclick={() => act(() => api.continueEntry(row.id))}
                   />
-                  <IconButton icon={Pencil} label="Edit" size="compact" disabled />
-                  <IconButton icon={Trash} label="Delete" size="compact" disabled />
+                  <IconButton
+                    icon={Pencil}
+                    label="Edit"
+                    size="compact"
+                    onclick={() => openEditEntry(row.id)}
+                  />
+                  <IconButton
+                    icon={Trash}
+                    label="Delete"
+                    size="compact"
+                    onclick={() => askDelete(row)}
+                  />
                 </span>
               </li>
             {/each}
