@@ -15,7 +15,7 @@ pub const PROJECT_COLORS: [&str; 12] = [
 ];
 
 /// Longest allowed name, in characters.
-const MAX_NAME_CHARS: usize = 100;
+pub(crate) const MAX_NAME_CHARS: usize = 100;
 
 /// Fields of a project to change. Any `None` field is left unchanged.
 #[derive(Debug, Default, Clone, PartialEq, Eq, Serialize, Deserialize)]

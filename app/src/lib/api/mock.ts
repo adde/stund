@@ -23,6 +23,7 @@ import type {
   Project,
   ProjectRef,
   Snapshot,
+  TidigImport,
 } from '../types'
 import type { Api } from './index'
 
@@ -418,6 +419,97 @@ function exportPreview(store: MockStore, from: DateString, to: DateString): Expo
   }
 }
 
+type Json = Record<string, unknown>
+
+/** The entries of one of Tidig's grouped lists: `[{ label, options: [...] }]`. */
+function tidigOptions(document: Json, key: string): Json[] {
+  const groups = document[key]
+  if (!Array.isArray(groups)) return []
+  return groups.flatMap((group: Json) => (Array.isArray(group.options) ? (group.options as Json[]) : []))
+}
+
+/**
+ * A rough stand-in for the core's import, enough to look at the dialog: new
+ * names are added and existing ones are left alone. Nothing is renamed.
+ * `tidigClients` remembers which client a Tidig customer id became.
+ */
+function tidigImport(
+  store: MockStore,
+  tidigClients: Map<number, number>,
+  text: string,
+  write: boolean,
+): TidigImport {
+  let document: Json
+  try {
+    document = JSON.parse(text) as Json
+  } catch {
+    throw new AppError(
+      'validation',
+      'This is not complete JSON. Copy the whole response, from the first { to the last }.',
+    )
+  }
+  const report: TidigImport = {
+    newClients: [],
+    renamedClients: [],
+    unchangedClients: 0,
+    newProjects: [],
+    renamedProjects: [],
+    unchangedProjects: 0,
+    newActivities: [],
+    renamedActivities: [],
+    unchangedActivities: 0,
+    skipped: [],
+    missingClients: [],
+    missingProjects: [],
+  }
+  const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase()
+  // A preview works on copies, so that it changes nothing.
+  const clients = write ? store.clients : [...store.clients]
+  const projects = write ? store.projects : [...store.projects]
+  const activities = write ? store.activities : [...store.activities]
+  const linked = write ? tidigClients : new Map(tidigClients)
+
+  for (const customer of tidigOptions(document, 'customers')) {
+    const name = String(customer.name)
+    let client = clients.find((candidate) => same(candidate.name, name))
+    if (client) report.unchangedClients += 1
+    else {
+      client = { id: store.nextId++, name, archived: false }
+      clients.push(client)
+      report.newClients.push(name)
+    }
+    linked.set(Number(customer.customerId), client.id)
+  }
+  for (const project of tidigOptions(document, 'projects')) {
+    const name = String(project.name)
+    const clientId = linked.get(Number(project.customerId))
+    const client = clients.find((candidate) => candidate.id === clientId)
+    if (!client) {
+      report.skipped.push({
+        name,
+        reason: 'Its customer is not in the app yet. Import the customers from Tidig first.',
+      })
+    } else if (projects.some((p) => p.clientId === client.id && same(p.name, name))) {
+      report.unchangedProjects += 1
+    } else {
+      const color = MOCK_COLORS[projects.length % MOCK_COLORS.length] ?? '#3B82F6'
+      projects.push({ id: store.nextId++, clientId: client.id, name, color, archived: false })
+      report.newProjects.push({ client: client.name, name })
+    }
+  }
+  for (const activity of tidigOptions(document, 'defaultActivities')) {
+    const name = String(activity.name)
+    if (activities.some((candidate) => same(candidate.name, name))) report.unchangedActivities += 1
+    else {
+      activities.push({ id: store.nextId++, name, archived: false })
+      report.newActivities.push(name)
+    }
+  }
+  report.newClients.sort((a, b) => a.localeCompare(b))
+  report.newActivities.sort((a, b) => a.localeCompare(b))
+  return report
+}
+
 function patch<T extends { id: number }>(items: T[], id: number, change: Partial<T>): void {
   const item = items.find((candidate) => candidate.id === id)
   if (item) Object.assign(item, change)
@@ -425,6 +517,7 @@ function patch<T extends { id: number }>(items: T[], id: number, change: Partial
 
 export function createMockApi(variant: string | null): Api {
   const store = createStore(variant)
+  const tidigClients = new Map<number, number>()
   return {
     getSnapshot: async (historyFrom) => snapshot(store, historyFrom),
 
@@ -497,6 +590,9 @@ export function createMockApi(variant: string | null): Api {
     setDefaultActivity: async (id) => {
       store.defaultActivityId = id
     },
+
+    tidigPreview: async (text) => tidigImport(store, tidigClients, text, false),
+    tidigImport: async (text) => tidigImport(store, tidigClients, text, true),
 
     exportPresets: async () => exportPresets(),
     exportPreview: async (from, to) => exportPreview(store, from, to),

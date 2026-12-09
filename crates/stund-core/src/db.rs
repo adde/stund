@@ -24,7 +24,10 @@ const BUSY_TIMEOUT: Duration = Duration::from_millis(5000);
 /// Every schema migration, in order. Migration `n` (1-based) brings the
 /// database to `user_version == n`. A migration that has shipped is never
 /// edited; schema changes are new files.
-const MIGRATIONS: &[&str] = &[include_str!("migrations/001_initial.sql")];
+const MIGRATIONS: &[&str] = &[
+    include_str!("migrations/001_initial.sql"),
+    include_str!("migrations/002_tidig_ids.sql"),
+];
 
 /// Path of the database file.
 ///
@@ -217,7 +220,7 @@ mod tests {
     }
 
     #[test]
-    fn schema_has_five_tables_and_three_indexes() {
+    fn schema_has_five_tables_and_five_indexes() {
         let db = Db::open_in_memory().unwrap();
         assert_eq!(
             count(
@@ -231,7 +234,7 @@ mod tests {
                 &db,
                 "SELECT COUNT(*) FROM sqlite_schema WHERE type = 'index' AND name LIKE 'idx_%'"
             ),
-            3
+            5
         );
     }
 
@@ -323,21 +326,22 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("test.sqlite3");
         drop(Db::open_with_migrations(&path, MIGRATIONS).unwrap());
+        let latest = MIGRATIONS.len() as u32;
 
         let mut extended = MIGRATIONS.to_vec();
         extended.push("CREATE TABLE throw_away (id INTEGER PRIMARY KEY);");
         let db = Db::open_with_migrations(&path, &extended).unwrap();
-        assert_eq!(db.schema_version().unwrap(), 2);
+        assert_eq!(db.schema_version().unwrap(), latest + 1);
         assert_eq!(count(&db, "SELECT COUNT(*) FROM throw_away"), 0);
 
-        // The backup is the database as it was at version 1.
-        let backup = backup_path(&path, 1);
+        // The backup is the database as it was before the upgrade.
+        let backup = backup_path(&path, latest);
         assert_eq!(
             backup.file_name().unwrap().to_str().unwrap(),
-            "test.sqlite3.bak-v1"
+            format!("test.sqlite3.bak-v{latest}")
         );
         let old = Db::open(&backup).unwrap();
-        assert_eq!(old.schema_version().unwrap(), 1);
+        assert_eq!(old.schema_version().unwrap(), latest);
         assert_eq!(
             count(
                 &old,
@@ -358,7 +362,7 @@ mod tests {
         assert!(Db::open_with_migrations(&path, &broken).is_err());
 
         let db = Db::open(&path).unwrap();
-        assert_eq!(db.schema_version().unwrap(), 1);
+        assert_eq!(db.schema_version().unwrap(), MIGRATIONS.len() as u32);
         assert_eq!(
             count(
                 &db,
@@ -366,6 +370,32 @@ mod tests {
             ),
             0
         );
+    }
+
+    #[test]
+    fn a_version_1_database_is_upgraded_and_keeps_its_clients() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("test.sqlite3");
+        {
+            let old = Db::open_with_migrations(&path, &MIGRATIONS[..1]).unwrap();
+            old.conn
+                .execute(
+                    "INSERT INTO clients (name, created_at) VALUES ('Acme AB', 0)",
+                    [],
+                )
+                .unwrap();
+        }
+
+        let db = Db::open(&path).unwrap();
+        assert_eq!(db.schema_version().unwrap(), MIGRATIONS.len() as u32);
+        assert_eq!(
+            count(
+                &db,
+                "SELECT COUNT(*) FROM clients WHERE name = 'Acme AB' AND tidig_id IS NULL"
+            ),
+            1
+        );
+        assert!(backup_path(&path, 1).exists());
     }
 
     #[test]

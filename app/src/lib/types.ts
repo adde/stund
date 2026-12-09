@@ -224,3 +224,38 @@ export interface ExportResult {
 }
 
 export type ViewId = 'timer' | 'projects' | 'activities' | 'export'
+
+/** A name that changes in an import: `from` is the app's, `to` is Tidig's. */
+export interface Rename {
+  from: string
+  to: string
+}
+
+/** A project together with the name of its client. */
+export interface ProjectName {
+  client: string
+  name: string
+}
+
+/** Something an import leaves out, and why. */
+export interface SkippedName {
+  name: string
+  reason: string
+}
+
+/** What importing a document from Tidig does, or would do. */
+export interface TidigImport {
+  newClients: string[]
+  renamedClients: Rename[]
+  unchangedClients: number
+  newProjects: ProjectName[]
+  renamedProjects: Rename[]
+  unchangedProjects: number
+  newActivities: string[]
+  renamedActivities: Rename[]
+  unchangedActivities: number
+  skipped: SkippedName[]
+  /** Came from Tidig earlier and are not in the document. Only reported. */
+  missingClients: string[]
+  missingProjects: ProjectName[]
+}

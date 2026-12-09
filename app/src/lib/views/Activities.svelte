@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ClipboardPaste from '@lucide/svelte/icons/clipboard-paste'
   import Plus from '@lucide/svelte/icons/plus'
   import { untrack } from 'svelte'
   import { api } from '../api'
@@ -13,6 +14,7 @@
   import { act, app, isInlineError, mutate, toast } from '../state/app.svelte'
   import { catalog, loadCatalog } from '../state/catalog.svelte'
   import type { Activity } from '../types'
+  import TidigImportDialog from './TidigImportDialog.svelte'
 
   // The one inline editor that is open, if any.
   type Editor = { kind: 'add' } | { kind: 'rename'; id: number }
@@ -21,6 +23,7 @@
   let text = $state('')
   let error = $state<string | null>(null)
   let deleting = $state<Activity | null>(null)
+  let importing = $state(false)
 
   $effect(() => {
     void app.snapshot
@@ -94,6 +97,7 @@
 <View title="Activities">
   {#snippet actions()}
     <Switch label="Show archived" bind:checked={catalog.showArchived} />
+    <Button icon={ClipboardPaste} onclick={() => (importing = true)}>Import from Tidig…</Button>
     <Button icon={Plus} onclick={() => begin({ kind: 'add' })}>Add activity</Button>
   {/snippet}
 
@@ -162,6 +166,8 @@
     </p>
   {/if}
 </View>
+
+<TidigImportDialog bind:open={importing} />
 
 <ConfirmDialog
   bind:open={

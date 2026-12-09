@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ClipboardPaste from '@lucide/svelte/icons/clipboard-paste'
   import Folder from '@lucide/svelte/icons/folder'
   import Plus from '@lucide/svelte/icons/plus'
   import { untrack } from 'svelte'
@@ -13,12 +14,15 @@
   import Pill from '../components/Pill.svelte'
   import Popover from '../components/Popover.svelte'
   import Switch from '../components/Switch.svelte'
+  import TextField from '../components/TextField.svelte'
   import View from '../components/View.svelte'
   import { entryCount } from '../format'
   import { act, app, isInlineError, mutate, toast } from '../state/app.svelte'
   import { catalog, loadCatalog } from '../state/catalog.svelte'
+  import { filterCatalog } from '../tree'
   import type { Client, Project } from '../types'
   import ProjectDialog from './ProjectDialog.svelte'
+  import TidigImportDialog from './TidigImportDialog.svelte'
 
   type Kind = 'client' | 'project'
   // The one inline editor that is open, if any. Starting another replaces it.
@@ -47,7 +51,18 @@
     untrack(() => void loadCatalog())
   })
 
+  // From this many clients on, the list gets a filter.
+  const FILTER_FROM = 9
+
+  let importing = $state(false)
+
   const clients = $derived(catalog.data?.clients ?? [])
+  const filterable = $derived(
+    clients.length >= FILTER_FROM || catalog.filter !== '' || catalog.onlyWithProjects,
+  )
+  const shown = $derived(
+    filterable ? filterCatalog(clients, catalog.filter, catalog.onlyWithProjects) : clients,
+  )
 
   function begin(next: Editor, initial = '') {
     editor = next
@@ -132,12 +147,27 @@
 <View title="Projects">
   {#snippet actions()}
     <Switch label="Show archived" bind:checked={catalog.showArchived} />
+    <Button icon={ClipboardPaste} onclick={() => (importing = true)}>Import from Tidig…</Button>
     <Button icon={Plus} onclick={() => begin({ kind: 'addClient' })}>Add client</Button>
   {/snippet}
 
   <p class="pt-1 text-small text-fg-muted">
     Names are exported exactly as written. They must match the names in Tidig.
   </p>
+
+  {#if filterable}
+    <div class="mt-4 flex items-center gap-4">
+      <TextField
+        compact
+        class="w-[260px]"
+        aria-label="Filter clients and projects"
+        placeholder="Filter clients and projects"
+        bind:value={catalog.filter}
+      />
+      <div class="flex-1"></div>
+      <Switch label="Only clients with projects" bind:checked={catalog.onlyWithProjects} />
+    </div>
+  {/if}
 
   {#if catalog.data}
     {#if editor?.kind === 'addClient'}
@@ -160,7 +190,11 @@
       </EmptyState>
     {/if}
 
-    {#each clients as { client, projects } (client.id)}
+    {#if clients.length > 0 && shown.length === 0 && editor?.kind !== 'addClient'}
+      <p class="mt-6 text-fg-muted">No client or project matches.</p>
+    {/if}
+
+    {#each shown as { client, projects } (client.id)}
       <section class="mt-6" aria-labelledby="client-{client.id}">
         <div class="flex min-h-8 items-start gap-2 pr-[7px] pb-1.5">
           {#if editor?.kind === 'renameClient' && editor.id === client.id}
@@ -292,6 +326,8 @@
     onclose={() => (editing = null)}
   />
 {/if}
+
+<TidigImportDialog bind:open={importing} />
 
 <ConfirmDialog
   bind:open={

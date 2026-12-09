@@ -33,6 +33,8 @@ The bundle is signed ad hoc, which is enough on the Mac that built it. If you co
 
 **Clients, projects and activities.** The Projects and Activities views hold the names used in the export. They are exported exactly as written, so they must match the names in Tidig. A project or activity that has entries cannot be deleted; archive it instead and it stops being offered for new entries.
 
+**Import from Tidig.** Instead of typing the names, paste them. In Tidig's web page, open the browser's inspector, find the response that lists the customers and activities, copy it, and paste it under `Import from Tidig…` in the Projects view. The app shows what it will add and rename before anything is written. A customer's projects come in a response of their own; paste them the same way, one customer at a time, after the customers. Importing again later picks up new and renamed items. Nothing is ever deleted.
+
 **Export.** Pick a period, check the preview, and choose `Export CSV…`. Entries without a project and a timer that is still running are left out; the view lists them and lets you fix them on the spot.
 
 | Shortcut | Does |
@@ -61,7 +63,7 @@ The database is `~/Library/Application Support/stund/stund.sqlite3` (on Linux `~
 
 - **Backup:** copy `stund.sqlite3` while the app is closed. While it is open, copy the three files `stund.sqlite3`, `stund.sqlite3-wal` and `stund.sqlite3-shm` together.
 - **Another file:** set the `STUND_DB` environment variable, or pass `--db <PATH>` to the command-line tool.
-- **Upgrades:** before a newer version of Stund changes the layout of the database, it saves a copy next to it named `stund.sqlite3.bak-v<old version>`.
+- **Upgrades:** before a newer version of Stund changes the layout of the database, it saves a copy next to it named `stund.sqlite3.bak-v<old version>`. The Tidig import did this once, so a database from before it has a `stund.sqlite3.bak-v1`.
 
 ## Command-line tool
 

@@ -18,6 +18,7 @@ import {
   type FormCheck,
   type ProjectChange,
   type Snapshot,
+  type TidigImport,
   type TimeField,
 } from '../types'
 import type { Api, Unlisten } from './index'
@@ -85,6 +86,9 @@ export const tauriApi: Api = {
     call<void>('set_activity_archived', { id, archived }),
   deleteActivity: (id: number) => call<void>('delete_activity', { id }),
   setDefaultActivity: (id: number) => call<void>('set_default_activity', { id }),
+
+  tidigPreview: (text: string) => call<TidigImport>('tidig_preview', { text }),
+  tidigImport: (text: string) => call<TidigImport>('tidig_import', { text }),
 
   exportPresets: () => call<ExportPresets>('export_presets'),
   exportPreview: (from: DateString, to: DateString) =>

@@ -13,6 +13,7 @@ import type {
   FormCheck,
   ProjectChange,
   Snapshot,
+  TidigImport,
   TimeField,
 } from '../types'
 import { tauriApi } from './tauri'
@@ -59,6 +60,11 @@ export interface Api {
   setActivityArchived(id: number, archived: boolean): Promise<void>
   deleteActivity(id: number): Promise<void>
   setDefaultActivity(id: number): Promise<void>
+
+  /** What importing the JSON document pasted from Tidig would do. */
+  tidigPreview(text: string): Promise<TidigImport>
+  /** Imports the document and reports what was done. */
+  tidigImport(text: string): Promise<TidigImport>
 
   exportPresets(): Promise<ExportPresets>
   /** What exporting the period would write and skip. */

@@ -9,6 +9,10 @@ class CatalogState {
   data = $state<Catalog | null>(null)
   /** The "Show archived" switch, shared by both views. */
   showArchived = $state(false)
+  /** The filter text of the Projects view. */
+  filter = $state('')
+  /** Whether the Projects view leaves out clients that have no projects. */
+  onlyWithProjects = $state(false)
   /** The palette offered for projects; fetched once from the backend. */
   colors = $state<string[]>([])
 }

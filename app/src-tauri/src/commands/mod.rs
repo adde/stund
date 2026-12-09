@@ -10,4 +10,5 @@ pub mod catalog;
 pub mod entries;
 pub mod export;
 pub mod snapshot;
+pub mod tidig;
 pub mod timer;

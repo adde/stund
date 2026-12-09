@@ -71,6 +71,8 @@ mod gui {
                 commands::catalog::cmd::set_activity_archived,
                 commands::catalog::cmd::delete_activity,
                 commands::catalog::cmd::set_default_activity,
+                commands::tidig::cmd::tidig_preview,
+                commands::tidig::cmd::tidig_import,
                 commands::export::cmd::export_presets,
                 commands::export::cmd::export_preview,
                 commands::export::cmd::export_default_path,

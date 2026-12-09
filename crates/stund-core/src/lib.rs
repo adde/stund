@@ -13,6 +13,7 @@ pub mod error;
 pub mod export;
 pub mod model;
 pub mod settings;
+pub mod tidig;
 pub mod timer;
 pub mod timeutil;
 
@@ -26,3 +27,4 @@ pub use model::{
     Activity, ActivityRef, Client, ClientWithProjects, EntryDetails, EntryMeta, Project,
     ProjectRef, TimeEntry,
 };
+pub use tidig::TidigImport;

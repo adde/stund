@@ -27,6 +27,7 @@ This folder is the complete specification. Each numbered file is one build step 
 | 10 | [10-gui-projects-and-activities.md](10-gui-projects-and-activities.md) | Screens for managing clients, projects, activities | 07 |
 | 11 | [11-gui-export.md](11-gui-export.md) | Export screen with preview | 05, 07, 09 |
 | 12 | [12-macos-packaging.md](12-macos-packaging.md) | `Stund.app`, icon, install instructions | all |
+| 13 | [13-tidig-import.md](13-tidig-import.md) | Clients, projects and activities imported from Tidig by pasting its JSON (added later) | 03, 10 |
 
 Steps 01–06 are pure Rust, headless, and can be built and fully verified on Linux (including WSL). Steps 07–11 can be built on Linux — the frontend also runs in a plain browser against mock data, which is how its look is checked without a Mac — but must be looked at on a Mac before being called done. Step 12 can only be done on a Mac.
 
@@ -186,6 +187,7 @@ time-tracker/                  repository folder (keeps its current name)
 - [x] 10 GUI projects and activities
 - [ ] 11 GUI export — checked in the real app on the Mac; the native save sheet, `Show in Finder` and the import into Tidig are pending
 - [ ] 12 macOS packaging — `Stund.app` is built, signed and installed; the part of the Mac review that takes eyes and hands is pending
+- [ ] 13 Import from Tidig — built and checked in the real app with invented data; wants a try with the real documents from Tidig
 
 ## Definition of done for the whole app
 
@@ -204,7 +206,7 @@ And the app looks and behaves like a current Mac app in both light and dark mode
 - Idle detection, reminders, pomodoro.
 - Reports and charts.
 - Sync, accounts, or any network access.
-- Importing from Toggl or from CSV.
+- Importing from Toggl or from CSV. (Importing the catalog from Tidig was added as step 13.)
 - Merging several entries into one export row per day and ticket before rounding (ttsync rounds each entry up on its own; this plan matches that).
 - Billable flag, rates, tags beyond the single activity.
 - Global hotkey, remembering window size and position. A menu bar item is described as a stretch goal in step 12.
