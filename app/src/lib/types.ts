@@ -145,4 +145,33 @@ export interface FormCheck {
   canSave: boolean
 }
 
+/** Everything the Projects and Activities views list. */
+export interface Catalog {
+  clients: CatalogClient[]
+  activities: CatalogActivity[]
+  defaultActivityId: number | null
+}
+
+export interface CatalogClient {
+  client: Client
+  projects: CatalogProject[]
+}
+
+export interface CatalogProject {
+  project: Project
+  entryCount: number
+}
+
+export interface CatalogActivity {
+  activity: Activity
+  entryCount: number
+}
+
+/** Fields of a project to change; a missing field is left as it is. */
+export interface ProjectChange {
+  clientId?: number
+  name?: string
+  color?: string
+}
+
 export type ViewId = 'timer' | 'projects' | 'activities' | 'export'

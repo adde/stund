@@ -24,7 +24,7 @@
         <Button
           variant="ghost"
           size="compact"
-          class="text-accent-text"
+          class="!text-accent-text"
           onclick={() => {
             dismissToast(toast.id)
             action.run()

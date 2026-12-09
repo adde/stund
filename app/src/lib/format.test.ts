@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dayLabel, formatHm, formatHms, shortDate, timeRange } from './format'
+import { dayLabel, entryCount, formatHm, formatHms, shortDate, timeRange } from './format'
 
 describe('formatHms', () => {
   // The same examples as `format_hms` in stund-core.
@@ -77,5 +77,13 @@ describe('timeRange', () => {
 
   it('shows an ellipsis while running', () => {
     expect(timeRange({ startTime: '09:00', endTime: null, endDayOffset: 0 })).toBe('09:00–…')
+  })
+})
+
+describe('entryCount', () => {
+  it('uses the singular for one', () => {
+    expect(entryCount(0)).toBe('0 entries')
+    expect(entryCount(1)).toBe('1 entry')
+    expect(entryCount(12)).toBe('12 entries')
   })
 })

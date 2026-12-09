@@ -69,3 +69,8 @@ export function timeRange(row: Pick<EntryRow, 'startTime' | 'endTime' | 'endDayO
   const range = `${row.startTime}–${row.endTime}`
   return row.endDayOffset > 0 ? `${range} +${row.endDayOffset}` : range
 }
+
+/** `0 entries`, `1 entry`, `12 entries`. */
+export function entryCount(count: number): string {
+  return count === 1 ? '1 entry' : `${count} entries`
+}

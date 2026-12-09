@@ -6,6 +6,7 @@
 //! database and reads the clock and the time zone — the only place in the app
 //! that does. Commands contain no rules; those live in `stund-core`.
 
+pub mod catalog;
 pub mod entries;
 pub mod snapshot;
 pub mod timer;

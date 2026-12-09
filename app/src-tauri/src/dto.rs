@@ -6,7 +6,9 @@
 use chrono::{DateTime, NaiveDate, TimeZone, Utc};
 use serde::Serialize;
 use stund_core::timeutil::local_date;
-use stund_core::{Activity, ActivityRef, ClientWithProjects, EntryDetails, ProjectRef};
+use stund_core::{
+    Activity, ActivityRef, Client, ClientWithProjects, EntryDetails, Project, ProjectRef,
+};
 
 /// Everything the always-visible parts of the UI need.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -91,4 +93,36 @@ impl EntryRow {
                 .map(|end| (end - entry.start).num_seconds().max(0)),
         }
     }
+}
+
+/// Everything the Projects and Activities views list.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Catalog {
+    pub clients: Vec<CatalogClient>,
+    pub activities: Vec<CatalogActivity>,
+    pub default_activity_id: Option<i64>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CatalogClient {
+    pub client: Client,
+    pub projects: Vec<CatalogProject>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CatalogProject {
+    pub project: Project,
+    /// Number of time entries on the project.
+    pub entry_count: i64,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CatalogActivity {
+    pub activity: Activity,
+    /// Number of time entries with the activity.
+    pub entry_count: i64,
 }

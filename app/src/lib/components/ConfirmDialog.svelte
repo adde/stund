@@ -16,8 +16,9 @@
     $props()
 
   function confirm() {
-    open = false
+    // Before closing: closing may clear what the caller is confirming.
     onconfirm()
+    open = false
   }
 </script>
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { metaOf, sameMeta, syncBuffer } from './timerBuffer'
+import { metaOf, pruneDraft, sameMeta, syncBuffer } from './timerBuffer'
 import type { EntryMeta, EntryRow } from './types'
 
 function running(id: number, description: string, ticket = ''): EntryRow {
@@ -68,5 +68,38 @@ describe('sameMeta', () => {
     expect(sameMeta(typing, { ...typing, projectId: null })).toBe(false)
     expect(sameMeta(typing, { ...typing, activityId: 2 })).toBe(false)
     expect(sameMeta(typing, { ...typing, description: '' })).toBe(false)
+  })
+})
+
+describe('pruneDraft', () => {
+  const snapshot = {
+    tree: [
+      {
+        client: { id: 1, name: 'Acme AB', archived: false },
+        projects: [{ id: 3, clientId: 1, name: 'Webshop', color: '#3B82F6', archived: false }],
+      },
+    ],
+    activities: [{ id: 1, name: 'Programmering', archived: false }],
+  }
+
+  it('keeps a draft whose project and activity can still be picked', () => {
+    expect(pruneDraft(typing, snapshot)).toBe(typing)
+    const empty: EntryMeta = { projectId: null, activityId: null, ticket: '', description: '' }
+    expect(pruneDraft(empty, snapshot)).toBe(empty)
+  })
+
+  it('clears a project that was archived or deleted', () => {
+    expect(pruneDraft(typing, { ...snapshot, tree: [] })).toEqual({ ...typing, projectId: null })
+    expect(pruneDraft({ ...typing, projectId: 99 }, snapshot)).toEqual({ ...typing, projectId: null })
+  })
+
+  it('clears an activity that was archived or deleted', () => {
+    expect(pruneDraft(typing, { ...snapshot, activities: [] })).toEqual({ ...typing, activityId: null })
+  })
+
+  it('keeps the text', () => {
+    const pruned = pruneDraft(typing, { tree: [], activities: [] })
+    expect(pruned.description).toBe(typing.description)
+    expect(pruned).toEqual({ ...typing, projectId: null, activityId: null })
   })
 })

@@ -5,11 +5,13 @@ import { invoke } from '@tauri-apps/api/core'
 import { listen } from '@tauri-apps/api/event'
 import {
   AppError,
+  type Catalog,
   type DateString,
   type EntryForm,
   type EntryMeta,
   type ErrorKind,
   type FormCheck,
+  type ProjectChange,
   type Snapshot,
   type TimeField,
 } from '../types'
@@ -57,6 +59,28 @@ export const tauriApi: Api = {
     call<FormCheck>('entry_form_recalc', { form, edited }),
   entryFormSave: (form: EntryForm) => call<void>('entry_form_save', { form }),
   deleteEntry: (id: number) => call<void>('delete_entry', { id }),
+
+  getCatalog: (includeArchived: boolean) => call<Catalog>('get_catalog', { includeArchived }),
+  projectColors: () => call<string[]>('project_colors'),
+  createClient: (name: string) => call<void>('create_client', { name }),
+  renameClient: (id: number, name: string) => call<void>('rename_client', { id, name }),
+  setClientArchived: (id: number, archived: boolean) =>
+    call<void>('set_client_archived', { id, archived }),
+  deleteClient: (id: number) => call<void>('delete_client', { id }),
+  createProject: (clientId: number, name: string, color: string | null) =>
+    call<void>('create_project', { clientId, name, color }),
+  updateProject: (id: number, change: ProjectChange) =>
+    call<void>('update_project', { id, change }),
+  setProjectArchived: (id: number, archived: boolean) =>
+    call<void>('set_project_archived', { id, archived }),
+  deleteProject: (id: number) => call<void>('delete_project', { id }),
+  createActivity: (name: string) => call<void>('create_activity', { name }),
+  renameActivity: (id: number, name: string) => call<void>('rename_activity', { id, name }),
+  setActivityArchived: (id: number, archived: boolean) =>
+    call<void>('set_activity_archived', { id, archived }),
+  deleteActivity: (id: number) => call<void>('delete_activity', { id }),
+  setDefaultActivity: (id: number) => call<void>('set_default_activity', { id }),
+
   onDataChanged: (callback) => on('data-changed', callback),
   onDayChanged: (callback) => on('day-changed', callback),
 }

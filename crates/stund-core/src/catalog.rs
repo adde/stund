@@ -1,6 +1,7 @@
 //! The catalog: clients, projects and activities, and the rules for their names.
 
 use rusqlite::{OptionalExtension, Row, params};
+use serde::{Deserialize, Serialize};
 
 use crate::db::{Db, SQL_NOW};
 use crate::error::{Error, Result};
@@ -17,7 +18,8 @@ pub const PROJECT_COLORS: [&str; 12] = [
 const MAX_NAME_CHARS: usize = 100;
 
 /// Fields of a project to change. Any `None` field is left unchanged.
-#[derive(Debug, Default, Clone)]
+#[derive(Debug, Default, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
 pub struct ProjectChange {
     pub client_id: Option<i64>,
     pub name: Option<String>,
@@ -890,6 +892,23 @@ mod tests {
             })
         );
         assert_eq!(serde_json::from_value::<Project>(json).unwrap(), project);
+    }
+
+    #[test]
+    fn a_project_change_reads_missing_fields_as_unchanged() {
+        let change: ProjectChange =
+            serde_json::from_value(serde_json::json!({ "clientId": 4, "name": "Webbshop" }))
+                .unwrap();
+        assert_eq!(
+            change,
+            ProjectChange {
+                client_id: Some(4),
+                name: Some("Webbshop".to_owned()),
+                color: None,
+            }
+        );
+        let nothing: ProjectChange = serde_json::from_value(serde_json::json!({})).unwrap();
+        assert_eq!(nothing, ProjectChange::default());
     }
 
     // --- Activities --------------------------------------------------------

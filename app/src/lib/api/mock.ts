@@ -10,6 +10,7 @@
 import { AppError } from '../types'
 import type {
   Activity,
+  Catalog,
   Client,
   ClientWithProjects,
   DateString,
@@ -333,6 +334,39 @@ function saveForm(store: MockStore, form: EntryForm): void {
   else store.entries.push({ id: store.nextId++, ...form.meta, start, end })
 }
 
+/** The palette of the core, repeated here only because the mock has no core. */
+const MOCK_COLORS = [
+  '#3B82F6', '#EF4444', '#10B981', '#F59E0B', '#8B5CF6', '#EC4899',
+  '#14B8A6', '#F97316', '#6366F1', '#84CC16', '#06B6D4', '#A855F7',
+]
+
+function catalog(store: MockStore, includeArchived: boolean): Catalog {
+  const uses = (key: 'projectId' | 'activityId', id: number) =>
+    store.entries.filter((entry) => entry[key] === id).length
+  return {
+    clients: store.clients
+      .filter((client) => includeArchived || !client.archived)
+      .sort(byName)
+      .map((client) => ({
+        client,
+        projects: store.projects
+          .filter((p) => p.clientId === client.id && (includeArchived || !p.archived))
+          .sort(byName)
+          .map((project) => ({ project, entryCount: uses('projectId', project.id) })),
+      })),
+    activities: store.activities
+      .filter((activity) => includeArchived || !activity.archived)
+      .sort(byName)
+      .map((activity) => ({ activity, entryCount: uses('activityId', activity.id) })),
+    defaultActivityId: store.defaultActivityId,
+  }
+}
+
+function patch<T extends { id: number }>(items: T[], id: number, change: Partial<T>): void {
+  const item = items.find((candidate) => candidate.id === id)
+  if (item) Object.assign(item, change)
+}
+
 export function createMockApi(variant: string | null): Api {
   const store = createStore(variant)
   return {
@@ -373,6 +407,39 @@ export function createMockApi(variant: string | null): Api {
     entryFormSave: async (form) => saveForm(store, form),
     deleteEntry: async (id) => {
       store.entries = store.entries.filter((entry) => entry.id !== id)
+    },
+
+    getCatalog: async (includeArchived) => catalog(store, includeArchived),
+    projectColors: async () => MOCK_COLORS,
+    createClient: async (name) => {
+      store.clients.push({ id: store.nextId++, name, archived: false })
+    },
+    renameClient: async (id, name) => patch(store.clients, id, { name }),
+    setClientArchived: async (id, archived) => patch(store.clients, id, { archived }),
+    deleteClient: async (id) => {
+      store.clients = store.clients.filter((client) => client.id !== id)
+      store.projects = store.projects.filter((project) => project.clientId !== id)
+    },
+    createProject: async (clientId, name, color) => {
+      const assigned = color ?? MOCK_COLORS[store.projects.length % MOCK_COLORS.length] ?? '#3B82F6'
+      store.projects.push({ id: store.nextId++, clientId, name, color: assigned, archived: false })
+    },
+    updateProject: async (id, change) => patch(store.projects, id, change),
+    setProjectArchived: async (id, archived) => patch(store.projects, id, { archived }),
+    deleteProject: async (id) => {
+      store.projects = store.projects.filter((project) => project.id !== id)
+    },
+    createActivity: async (name) => {
+      store.activities.push({ id: store.nextId++, name, archived: false })
+    },
+    renameActivity: async (id, name) => patch(store.activities, id, { name }),
+    setActivityArchived: async (id, archived) => patch(store.activities, id, { archived }),
+    deleteActivity: async (id) => {
+      store.activities = store.activities.filter((activity) => activity.id !== id)
+      if (store.defaultActivityId === id) store.defaultActivityId = null
+    },
+    setDefaultActivity: async (id) => {
+      store.defaultActivityId = id
     },
 
     // Nothing else writes to the mock, and the page is reloaded more often

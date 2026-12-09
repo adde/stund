@@ -1,7 +1,7 @@
 // The timer card edits the running entry through a local buffer, so that a
 // refresh from the backend cannot overwrite what the user is typing.
 
-import type { EntryMeta, EntryRow } from './types'
+import type { EntryMeta, EntryRow, Snapshot } from './types'
 
 export const EMPTY_META: EntryMeta = { projectId: null, activityId: null, ticket: '', description: '' }
 
@@ -41,4 +41,24 @@ export function syncBuffer(
   if (!running) return buffer
   if (running.id !== previousId) return metaOf(running)
   return focused ? buffer : metaOf(running)
+}
+
+/**
+ * The idle draft with anything removed that can no longer be picked: a
+ * project or an activity that was archived or deleted in the meantime.
+ * Returns the same object when nothing had to change.
+ */
+export function pruneDraft(draft: EntryMeta, snapshot: Pick<Snapshot, 'tree' | 'activities'>): EntryMeta {
+  const projectGone =
+    draft.projectId !== null &&
+    !snapshot.tree.some(({ projects }) => projects.some((project) => project.id === draft.projectId))
+  const activityGone =
+    draft.activityId !== null &&
+    !snapshot.activities.some((activity) => activity.id === draft.activityId)
+  if (!projectGone && !activityGone) return draft
+  return {
+    ...draft,
+    projectId: projectGone ? null : draft.projectId,
+    activityId: activityGone ? null : draft.activityId,
+  }
 }

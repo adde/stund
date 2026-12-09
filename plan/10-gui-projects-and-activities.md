@@ -155,9 +155,31 @@ The naming, uniqueness and deletion rules themselves are covered in step 03 and 
 
 - [ ] Every operation in the tables works and shows errors where specified.
 - [ ] The ten manual checks pass.
-- [ ] Listed tests pass; `make check` passes.
-- [ ] The palette exists in exactly one place (`stund-core`).
+- [x] Listed tests pass; `make check` passes.
+- [x] The palette exists in exactly one place (`stund-core`).
 
 ## Out of scope
 
 Merging clients or projects, drag-and-drop reordering, free colour picking, importing a catalog, creating a project from inside the project picker.
+
+## Build notes
+
+Built 2026-12-09 on Linux; both views were exercised in headless Chromium against the mock, light and dark: adding a client and a project with a colour, renaming, the `···` menus by keyboard, the edit dialog, archive with `Undo`, `Show archived`, deleting, making an activity the default, deleting the default activity.
+
+### Still to do on a Mac
+
+The mock validates nothing, so manual checks 2 (duplicate name under the field) and 4 (`in use` toast) need the real app; the Rust tests cover the error kinds. Checks 3 and 6 (effects on existing entries) likewise. VoiceOver has not been tried.
+
+### Deviations
+
+- **A client whose projects are all archived stays listed.** `get_catalog` builds its list from all clients and filters archived clients and projects itself, instead of using `project_tree(false)`, which leaves such a client out. That is right for the picker but not here: this view is where the client would get a new project. The row then reads `No projects yet`.
+- **`ProjectChange` (core) derives `Serialize` / `Deserialize`** with camelCase keys, and a missing field means "unchanged". The edit dialog sends all three fields.
+- **The palette** is `PROJECT_COLORS` in the core and reaches the frontend through `project_colors`. The mock, which has no core, repeats the twelve values; nothing in the app itself does.
+- **Colour while adding a project.** The swatch button in the new row opens the palette in a popover with a `Done` button; until a colour is chosen the button shows a dashed ring and the core assigns the next colour.
+- **Leaving an empty inline editor cancels it, leaving one with text keeps it open** (so a message under it stays readable). Moving the focus to the colour button or the palette does not count as leaving.
+- **`Archived <name>` with `Undo`** is shown only when archived items are hidden; with `Show archived` on the item stays in place with its pill.
+- **The draft-clearing rule is `pruneDraft(draft, snapshot)`** in `timerBuffer.ts` and also clears an activity that was archived or deleted, not only a project.
+- **`ConfirmDialog` calls its handler before it closes**, so a caller may clear its own "what is being confirmed" state on close.
+- **Both views reload the catalog whenever the snapshot changes.** Every mutation and every `data-changed` event refreshes the snapshot, so this covers "after each of their own mutations" and "when another process wrote" with one rule.
+- New small components: `Switch`, `MenuButton` (a `Popover` with `role="menu"`, arrow keys, Home, End), `ColorSwatches`, `InlineNameField`. `Pill` has an `accent` variant.
+

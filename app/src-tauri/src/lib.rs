@@ -55,6 +55,21 @@ mod gui {
                 commands::entries::cmd::entry_form_recalc,
                 commands::entries::cmd::entry_form_save,
                 commands::entries::cmd::delete_entry,
+                commands::catalog::cmd::get_catalog,
+                commands::catalog::cmd::project_colors,
+                commands::catalog::cmd::create_client,
+                commands::catalog::cmd::rename_client,
+                commands::catalog::cmd::set_client_archived,
+                commands::catalog::cmd::delete_client,
+                commands::catalog::cmd::create_project,
+                commands::catalog::cmd::update_project,
+                commands::catalog::cmd::set_project_archived,
+                commands::catalog::cmd::delete_project,
+                commands::catalog::cmd::create_activity,
+                commands::catalog::cmd::rename_activity,
+                commands::catalog::cmd::set_activity_archived,
+                commands::catalog::cmd::delete_activity,
+                commands::catalog::cmd::set_default_activity,
             ])
             .setup(|app| {
                 watcher::start(app.handle().clone());

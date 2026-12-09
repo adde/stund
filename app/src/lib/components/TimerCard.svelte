@@ -9,7 +9,7 @@
   import { act, app } from '../state/app.svelte'
   import { openEditEntry } from '../state/entryDialog.svelte'
   import { timer } from '../state/timer.svelte'
-  import { EMPTY_META, metaOf, sameMeta, syncBuffer } from '../timerBuffer'
+  import { EMPTY_META, metaOf, pruneDraft, sameMeta, syncBuffer } from '../timerBuffer'
   import type { EntryMeta, Snapshot } from '../types'
   import ActivityPicker from './ActivityPicker.svelte'
   import ConfirmDialog from './ConfirmDialog.svelte'
@@ -43,6 +43,14 @@
     untrack(() => {
       timer.draft = { ...timer.draft, activityId: defaultActivity(snapshot) }
       timer.draftReady = true
+    })
+  })
+
+  // A project or activity that was archived or deleted leaves the draft.
+  $effect(() => {
+    if (!snapshot) return
+    untrack(() => {
+      timer.draft = pruneDraft(timer.draft, snapshot)
     })
   })
 

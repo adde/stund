@@ -2,7 +2,16 @@
 // Tauri's `invoke` themselves.
 
 import { isTauri } from '@tauri-apps/api/core'
-import type { DateString, EntryForm, EntryMeta, FormCheck, Snapshot, TimeField } from '../types'
+import type {
+  Catalog,
+  DateString,
+  EntryForm,
+  EntryMeta,
+  FormCheck,
+  ProjectChange,
+  Snapshot,
+  TimeField,
+} from '../types'
 import { tauriApi } from './tauri'
 
 /** Stops listening when called. */
@@ -28,6 +37,25 @@ export interface Api {
   /** Creates or updates the entry, depending on `form.id`. */
   entryFormSave(form: EntryForm): Promise<void>
   deleteEntry(id: number): Promise<void>
+
+  /** Clients, projects and activities with their entry counts. */
+  getCatalog(includeArchived: boolean): Promise<Catalog>
+  /** The palette offered for projects. */
+  projectColors(): Promise<string[]>
+  createClient(name: string): Promise<void>
+  renameClient(id: number, name: string): Promise<void>
+  setClientArchived(id: number, archived: boolean): Promise<void>
+  deleteClient(id: number): Promise<void>
+  /** Without a colour the backend assigns the next one from the palette. */
+  createProject(clientId: number, name: string, color: string | null): Promise<void>
+  updateProject(id: number, change: ProjectChange): Promise<void>
+  setProjectArchived(id: number, archived: boolean): Promise<void>
+  deleteProject(id: number): Promise<void>
+  createActivity(name: string): Promise<void>
+  renameActivity(id: number, name: string): Promise<void>
+  setActivityArchived(id: number, archived: boolean): Promise<void>
+  deleteActivity(id: number): Promise<void>
+  setDefaultActivity(id: number): Promise<void>
 
   /** Another process (the CLI) wrote to the database. */
   onDataChanged(callback: () => void): Promise<Unlisten>
