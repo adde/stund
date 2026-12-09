@@ -164,9 +164,34 @@ Frontend
 ## Acceptance criteria
 
 - [ ] Manual checks 1–6, 8 and 9 pass; check 7 is confirmed by the user or explicitly noted as pending.
-- [ ] The frontend contains no rounding, date arithmetic or CSV formatting — every exported string comes from `stund-core`.
-- [ ] Listed tests pass; `make check` passes.
+- [x] The frontend contains no rounding, date arithmetic or CSV formatting — every exported string comes from `stund-core`.
+- [x] Listed tests pass; `make check` passes.
 
 ## Out of scope
 
 Other formats, choosing columns, per-client files, e-mailing or uploading the file, remembering custom ranges.
+
+## Build notes
+
+Built 2026-12-09 on Linux; the view was exercised in headless Chromium against the mock, light and dark: presets and dates, the warning card, fixing an entry without a project from it (it moves into the table), an invalid period, the empty period, `Ctrl+E`, and the toast.
+
+### Still to do on a Mac
+
+- Manual checks 5, 6 and 8: the native save sheet, the written file, `Show in Finder`, and the folder being remembered across a restart. The backend side is tested: `export_csv` writes the golden file byte for byte and stores the folder.
+- **Manual check 7 — importing a file into Tidig — is pending.** It is the real acceptance test of the format and only the user can do it.
+- The table's columns were sized with the Linux fallback font, which is wider than San Francisco. At the default window size the table needed 66 px of horizontal scrolling there; check on the Mac whether it fits and adjust the cell padding if not.
+
+### Deviations
+
+- **The save dialog and "reveal" go through the API layer** as `chooseExportPath(defaultPath)` and `revealFile(path)`, so the view imports nothing from Tauri. `lib/api/tauri.ts` remains the only file that does. The mock returns the suggested path and reports success.
+- **The preview reloads whenever the snapshot changes**, which covers every change made in the app and every `data-changed` event. An answer that arrives for dates that have since changed is dropped.
+- **Changing a date by hand** switches the control to `Custom` only if the dates no longer equal the selected preset's (`periodAfterDateChange`). It never jumps to a different preset that happens to match.
+- **The presets are refetched when `snapshot.today` changes**, which happens on the `day-changed` event; a selected preset then moves to the new dates.
+- **The table is as tall as its rows** and scrolls inside its own area, in both directions, once the window is too small. The view uses `View` with `scroll={false}` for this, a new option.
+- **Headers are shown in capitals by CSS**; the text itself is the header exactly as exported, so copying gives the real names.
+- **`Show all` becomes `Show fewer`** once expanded.
+- **`export_csv`:** a path ending in a dot gets `csv` appended (`week.` → `week.csv`); a bare file name is written to the current folder and no folder is remembered; a target that cannot be written (for example an existing folder of that name) gives `Could not write the file: …`.
+- **`export_default_path`** gives just `time-entries.csv` when none of the three folders exists.
+- **`ExportPreset`** (core) serialises as `thisWeek` … `lastMonth`; `export_presets` returns the four ranges as `{ from, to }`.
+- Wording helpers with tests are in `lib/exportText.ts`: `summaryLine`, `skippedHeading`, `exportedMessage` (all with singular forms, also `1 hour`) and `periodAfterDateChange`.
+

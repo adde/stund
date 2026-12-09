@@ -174,4 +174,53 @@ export interface ProjectChange {
   color?: string
 }
 
+export interface DateRange {
+  from: DateString
+  to: DateString
+}
+
+/** The periods offered by the export view, computed for today. */
+export interface ExportPresets {
+  thisWeek: DateRange
+  lastWeek: DateRange
+  thisMonth: DateRange
+  lastMonth: DateRange
+}
+
+export type ExportPreset = keyof ExportPresets
+
+export type SkipReason = 'noProject' | 'running'
+
+/** What an export of a period would write, and what it would leave out. */
+export interface ExportPreview {
+  from: DateString
+  to: DateString
+  /** The CSV header. */
+  header: string[]
+  rows: PreviewRow[]
+  skipped: SkippedRow[]
+  /** Hours to report, as the export writes them: `41.5`. */
+  totalHoursText: string
+  totalSeconds: number
+}
+
+export interface PreviewRow {
+  entryId: number
+  /** Exactly the eight fields that are written to the file. */
+  fields: string[]
+  /** Actual tracked time. */
+  seconds: number
+}
+
+export interface SkippedRow {
+  entry: EntryRow
+  reason: SkipReason
+}
+
+export interface ExportResult {
+  path: string
+  rowCount: number
+  totalHoursText: string
+}
+
 export type ViewId = 'timer' | 'projects' | 'activities' | 'export'

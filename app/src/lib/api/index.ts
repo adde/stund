@@ -7,6 +7,9 @@ import type {
   DateString,
   EntryForm,
   EntryMeta,
+  ExportPresets,
+  ExportPreview,
+  ExportResult,
   FormCheck,
   ProjectChange,
   Snapshot,
@@ -56,6 +59,17 @@ export interface Api {
   setActivityArchived(id: number, archived: boolean): Promise<void>
   deleteActivity(id: number): Promise<void>
   setDefaultActivity(id: number): Promise<void>
+
+  exportPresets(): Promise<ExportPresets>
+  /** What exporting the period would write and skip. */
+  exportPreview(from: DateString, to: DateString): Promise<ExportPreview>
+  /** The path suggested in the save dialog. */
+  exportDefaultPath(): Promise<string>
+  /** Shows the system's save dialog. Resolves to `null` when it was cancelled. */
+  chooseExportPath(defaultPath: string): Promise<string | null>
+  exportCsv(from: DateString, to: DateString, path: string): Promise<ExportResult>
+  /** Shows the file in the system's file manager. */
+  revealFile(path: string): Promise<void>
 
   /** Another process (the CLI) wrote to the database. */
   onDataChanged(callback: () => void): Promise<Unlisten>

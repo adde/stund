@@ -8,9 +8,14 @@
     actions?: Snippet
     /** Content that stays put above the scrolling area. */
     pinned?: Snippet
+    /**
+     * `false` gives the content the remaining height as a flex column instead
+     * of a scrolling area, for a view that scrolls a part of itself.
+     */
+    scroll?: boolean
     children: Snippet
   }
-  let { title, actions, pinned, children }: Props = $props()
+  let { title, actions, pinned, scroll = true, children }: Props = $props()
 
   let scrolled = $state(false)
 </script>
@@ -32,12 +37,18 @@
       </div>
     </div>
   {/if}
-  <div
-    class="min-h-0 flex-1 overflow-x-hidden overflow-y-auto"
-    onscroll={(event) => (scrolled = event.currentTarget.scrollTop > 0)}
-  >
-    <div class="mx-auto w-full max-w-[928px] px-6 pb-8">
+  {#if scroll}
+    <div
+      class="min-h-0 flex-1 overflow-x-hidden overflow-y-auto"
+      onscroll={(event) => (scrolled = event.currentTarget.scrollTop > 0)}
+    >
+      <div class="mx-auto w-full max-w-[928px] px-6 pb-8">
+        {@render children()}
+      </div>
+    </div>
+  {:else}
+    <div class="mx-auto flex min-h-0 w-full max-w-[928px] flex-1 flex-col px-6 pb-5">
       {@render children()}
     </div>
-  </div>
+  {/if}
 </section>

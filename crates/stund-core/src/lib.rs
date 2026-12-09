@@ -21,7 +21,7 @@ pub use db::{Db, default_db_path};
 pub use entries::{DayGroup, group_by_day, total_seconds};
 pub use entry_form::{EntryForm, FormCheck, LastEdited, TimeField};
 pub use error::{Error, Result};
-pub use export::{ExportReport, ExportRow, SkipReason, SkippedEntry};
+pub use export::{ExportPreset, ExportReport, ExportRow, SkipReason, SkippedEntry};
 pub use model::{
     Activity, ActivityRef, Client, ClientWithProjects, EntryDetails, EntryMeta, Project,
     ProjectRef, TimeEntry,

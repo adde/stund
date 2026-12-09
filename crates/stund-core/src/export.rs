@@ -9,7 +9,7 @@
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
-use chrono::{NaiveDate, TimeZone};
+use chrono::{Datelike, Days, Months, NaiveDate, TimeZone};
 use serde::{Deserialize, Serialize};
 
 use crate::db::Db;
@@ -124,6 +124,39 @@ impl ExportReport {
 /// Monday of the week containing `today`, through `today`.
 pub fn default_range(today: NaiveDate) -> (NaiveDate, NaiveDate) {
     (week_start(today), today)
+}
+
+/// The periods offered by the export view.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum ExportPreset {
+    ThisWeek,
+    LastWeek,
+    ThisMonth,
+    LastMonth,
+}
+
+/// The inclusive local dates of a preset. Weeks start on Monday. `ThisWeek`
+/// and `ThisMonth` end today; the two past periods are complete.
+pub fn preset_range(preset: ExportPreset, today: NaiveDate) -> (NaiveDate, NaiveDate) {
+    let monday = week_start(today);
+    let first_of_month = today.with_day(1).unwrap_or(today);
+    match preset {
+        ExportPreset::ThisWeek => (monday, today),
+        ExportPreset::LastWeek => (
+            monday.checked_sub_days(Days::new(7)).unwrap_or(monday),
+            monday.checked_sub_days(Days::new(1)).unwrap_or(monday),
+        ),
+        ExportPreset::ThisMonth => (first_of_month, today),
+        ExportPreset::LastMonth => (
+            first_of_month
+                .checked_sub_months(Months::new(1))
+                .unwrap_or(first_of_month),
+            first_of_month
+                .checked_sub_days(Days::new(1))
+                .unwrap_or(first_of_month),
+        ),
+    }
 }
 
 impl Db {
@@ -376,6 +409,107 @@ mod tests {
             default_range(date("2026-12-13")),
             (date("2026-12-07"), date("2026-12-13"))
         );
+    }
+
+    #[test]
+    fn preset_ranges() {
+        use ExportPreset::{LastMonth, LastWeek, ThisMonth, ThisWeek};
+        let range = |preset, today: &str| {
+            let (from, to) = preset_range(preset, date(today));
+            (from.to_string(), to.to_string())
+        };
+        let dates = |from: &str, to: &str| (from.to_owned(), to.to_owned());
+
+        // A Wednesday.
+        assert_eq!(
+            range(ThisWeek, "2026-12-09"),
+            dates("2026-12-07", "2026-12-09")
+        );
+        assert_eq!(
+            range(LastWeek, "2026-12-09"),
+            dates("2026-11-30", "2026-12-06")
+        );
+        assert_eq!(
+            range(ThisMonth, "2026-12-09"),
+            dates("2026-12-01", "2026-12-09")
+        );
+        assert_eq!(
+            range(LastMonth, "2026-12-09"),
+            dates("2026-11-01", "2026-11-30")
+        );
+
+        // A Monday and a Sunday.
+        assert_eq!(
+            range(ThisWeek, "2026-12-07"),
+            dates("2026-12-07", "2026-12-07")
+        );
+        assert_eq!(
+            range(LastWeek, "2026-12-07"),
+            dates("2026-11-30", "2026-12-06")
+        );
+        assert_eq!(
+            range(ThisWeek, "2026-12-13"),
+            dates("2026-12-07", "2026-12-13")
+        );
+        assert_eq!(
+            range(LastWeek, "2026-12-13"),
+            dates("2026-11-30", "2026-12-06")
+        );
+
+        // The first of a month.
+        assert_eq!(
+            range(ThisMonth, "2026-12-01"),
+            dates("2026-12-01", "2026-12-01")
+        );
+        assert_eq!(
+            range(LastMonth, "2026-12-01"),
+            dates("2026-11-01", "2026-11-30")
+        );
+
+        // January: last month is December of the year before, and last week
+        // may cross the year boundary.
+        assert_eq!(
+            range(LastMonth, "2027-01-15"),
+            dates("2026-12-01", "2026-12-31")
+        );
+        assert_eq!(
+            range(LastWeek, "2027-01-06"),
+            dates("2026-12-28", "2027-01-03")
+        );
+        assert_eq!(
+            range(ThisWeek, "2027-01-01"),
+            dates("2026-12-28", "2027-01-01")
+        );
+
+        // Months of different lengths, and a leap year.
+        assert_eq!(
+            range(LastMonth, "2027-03-31"),
+            dates("2027-02-01", "2027-02-28")
+        );
+        assert_eq!(
+            range(LastMonth, "2028-03-15"),
+            dates("2028-02-01", "2028-02-29")
+        );
+
+        // This week is the default range of the export.
+        for today in ["2026-12-07", "2026-12-09", "2026-12-13", "2027-01-01"] {
+            assert_eq!(
+                preset_range(ThisWeek, date(today)),
+                default_range(date(today))
+            );
+        }
+    }
+
+    #[test]
+    fn presets_serialise_in_camel_case() {
+        for (preset, text) in [
+            (ExportPreset::ThisWeek, "thisWeek"),
+            (ExportPreset::LastWeek, "lastWeek"),
+            (ExportPreset::ThisMonth, "thisMonth"),
+            (ExportPreset::LastMonth, "lastMonth"),
+        ] {
+            assert_eq!(serde_json::to_value(preset).unwrap(), text);
+        }
     }
 
     #[test]

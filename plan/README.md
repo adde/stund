@@ -184,7 +184,7 @@ time-tracker/                  repository folder (keeps its current name)
 - [ ] 08 GUI timer and entry list — built and committed; checks that need a Mac are pending
 - [ ] 09 GUI manual entry and editing — built and committed; checks that need a Mac are pending
 - [ ] 10 GUI projects and activities — built and committed; checks that need a Mac are pending
-- [ ] 11 GUI export
+- [ ] 11 GUI export — built and committed; checks that need a Mac, and the import into Tidig, are pending
 - [ ] 12 macOS packaging
 
 ## Definition of done for the whole app

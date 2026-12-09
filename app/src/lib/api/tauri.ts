@@ -3,6 +3,8 @@
 
 import { invoke } from '@tauri-apps/api/core'
 import { listen } from '@tauri-apps/api/event'
+import { save } from '@tauri-apps/plugin-dialog'
+import { revealItemInDir } from '@tauri-apps/plugin-opener'
 import {
   AppError,
   type Catalog,
@@ -10,6 +12,9 @@ import {
   type EntryForm,
   type EntryMeta,
   type ErrorKind,
+  type ExportPresets,
+  type ExportPreview,
+  type ExportResult,
   type FormCheck,
   type ProjectChange,
   type Snapshot,
@@ -80,6 +85,16 @@ export const tauriApi: Api = {
     call<void>('set_activity_archived', { id, archived }),
   deleteActivity: (id: number) => call<void>('delete_activity', { id }),
   setDefaultActivity: (id: number) => call<void>('set_default_activity', { id }),
+
+  exportPresets: () => call<ExportPresets>('export_presets'),
+  exportPreview: (from: DateString, to: DateString) =>
+    call<ExportPreview>('export_preview', { from, to }),
+  exportDefaultPath: () => call<string>('export_default_path'),
+  chooseExportPath: (defaultPath: string) =>
+    save({ defaultPath, filters: [{ name: 'CSV', extensions: ['csv'] }] }),
+  exportCsv: (from: DateString, to: DateString, path: string) =>
+    call<ExportResult>('export_csv', { from, to, path }),
+  revealFile: (path: string) => revealItemInDir(path),
 
   onDataChanged: (callback) => on('data-changed', callback),
   onDayChanged: (callback) => on('day-changed', callback),

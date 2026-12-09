@@ -2,7 +2,7 @@
 
 Stund (Swedish for "a while") is a local, single-user time tracker in the style of Toggl. You start and stop a timer, classify the time by client, project and activity, and export a date range as a CSV file that imports into Tidig without adjustment — the same format [ttsync](https://github.com/adde/ttsync) produces. Everything is stored in one SQLite file on your machine; nothing is sent anywhere.
 
-The logic is a Rust library (`stund-core`). Today it is used through the `stund` command-line tool; the desktop app is the next part of the build.
+The logic is a Rust library (`stund-core`). It is used through a desktop app (Tauri, with a Svelte frontend) and through the `stund` command-line tool; both work on the same database. The app is built for macOS and has so far only been run in a browser against mock data — see the build notes in `plan/` for what remains to be checked on a Mac.
 
 ## Build and run
 
@@ -13,6 +13,15 @@ make check                      # format check, lints and all tests
 cargo run -p stund-cli -- --help
 cargo install --path crates/stund-cli   # puts `stund` on your PATH
 ```
+
+## The desktop app
+
+```sh
+make web    # the frontend in a browser, against mock data
+make dev    # the real window (macOS)
+```
+
+Four views: **Timer** (start, stop, the entries by day, add and edit entries), **Projects** and **Activities** (the names used in the export), and **Export** (pick a period, see exactly what will be written, save the CSV).
 
 ## Using the command-line tool
 

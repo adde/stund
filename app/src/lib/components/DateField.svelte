@@ -8,6 +8,8 @@
     /** `YYYY-MM-DD`, or empty. */
     value?: string
     error?: string | null
+    /** Marks the field invalid when the message is shown elsewhere. */
+    invalid?: boolean
     class?: string
     onchange?: (value: string) => void
   }
@@ -16,6 +18,7 @@
     ariaLabel,
     value = $bindable(''),
     error = null,
+    invalid = false,
     class: className,
     onchange,
     id,
@@ -37,13 +40,13 @@
     id={inputId}
     type="date"
     aria-label={label ? undefined : ariaLabel}
-    aria-invalid={error ? 'true' : undefined}
+    aria-invalid={error || invalid ? 'true' : undefined}
     aria-describedby={error ? messageId : undefined}
     onchange={(event) => onchange?.(event.currentTarget.value)}
     class={[
       'h-8 w-full min-w-0 rounded-control border bg-subtle px-2.5 text-body text-fg tabular-nums',
       'transition-colors duration-[120ms] ease-out disabled:opacity-45',
-      error ? 'border-danger' : 'border-strong',
+      error || invalid ? 'border-danger' : 'border-strong',
     ]}
     {...rest}
   />

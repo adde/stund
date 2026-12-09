@@ -8,6 +8,7 @@ use serde::Serialize;
 use stund_core::timeutil::local_date;
 use stund_core::{
     Activity, ActivityRef, Client, ClientWithProjects, EntryDetails, Project, ProjectRef,
+    SkipReason,
 };
 
 /// Everything the always-visible parts of the UI need.
@@ -125,4 +126,65 @@ pub struct CatalogActivity {
     pub activity: Activity,
     /// Number of time entries with the activity.
     pub entry_count: i64,
+}
+
+/// A period of inclusive local dates.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DateRange {
+    pub from: NaiveDate,
+    pub to: NaiveDate,
+}
+
+/// The periods offered by the export view, computed for today.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ExportPresets {
+    pub this_week: DateRange,
+    pub last_week: DateRange,
+    pub this_month: DateRange,
+    pub last_month: DateRange,
+}
+
+/// What an export of a period would write, and what it would leave out.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ExportPreview {
+    pub from: NaiveDate,
+    pub to: NaiveDate,
+    /// The CSV header.
+    pub header: [String; 8],
+    /// Newest first.
+    pub rows: Vec<PreviewRow>,
+    pub skipped: Vec<SkippedRow>,
+    /// Hours to report, as the export writes them: `41.5`.
+    pub total_hours_text: String,
+    /// Actual tracked time of the rows.
+    pub total_seconds: i64,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PreviewRow {
+    pub entry_id: i64,
+    /// Exactly the eight fields that are written to the file.
+    pub fields: [String; 8],
+    /// Actual tracked time.
+    pub seconds: i64,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SkippedRow {
+    pub entry: EntryRow,
+    pub reason: SkipReason,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ExportResult {
+    /// Where the file was written.
+    pub path: String,
+    pub row_count: usize,
+    pub total_hours_text: String,
 }

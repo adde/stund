@@ -18,6 +18,8 @@ import type {
   EntryForm,
   EntryMeta,
   EntryRow,
+  ExportPresets,
+  ExportPreview,
   Project,
   ProjectRef,
   Snapshot,
@@ -362,6 +364,60 @@ function catalog(store: MockStore, includeArchived: boolean): Catalog {
   }
 }
 
+function exportPresets(): ExportPresets {
+  const today = localDate(nowSeconds())
+  const monday = mondayOf(today)
+  const firstOfMonth = `${today.slice(0, 8)}01`
+  const lastOfLastMonth = addDays(firstOfMonth, -1)
+  return {
+    thisWeek: { from: monday, to: today },
+    lastWeek: { from: addDays(monday, -7), to: addDays(monday, -1) },
+    thisMonth: { from: firstOfMonth, to: today },
+    lastMonth: { from: `${lastOfLastMonth.slice(0, 8)}01`, to: lastOfLastMonth },
+  }
+}
+
+/** Mirrors the rounding of the core just enough to fill the table. */
+function hoursText(seconds: number): string {
+  const halfHours = Math.ceil(seconds / 1800)
+  return halfHours % 2 === 0 ? String(halfHours / 2) : `${Math.floor(halfHours / 2)}.5`
+}
+
+function exportPreview(store: MockStore, from: DateString, to: DateString): ExportPreview {
+  if (from > to) throw new AppError('validation', 'The start date must not be after the end date.')
+  const rows = [...store.entries]
+    .sort((a, b) => b.start - a.start || b.id - a.id)
+    .map((entry) => entryRow(store, entry))
+    .filter((row) => row.date >= from && row.date <= to)
+  const exported = rows.filter((row) => row.seconds !== null && row.project !== null)
+  const defaultActivity =
+    store.activities.find((activity) => activity.id === store.defaultActivityId)?.name ?? 'Programmering'
+  return {
+    from,
+    to,
+    header: ['Datum', 'Artikel', 'Tid (timmar)', 'Kund', 'Projekt', 'Aktivitet', 'Ärendenummer', 'Beskrivning'],
+    rows: exported.map((row) => ({
+      entryId: row.id,
+      fields: [
+        row.date,
+        'Normal',
+        hoursText(row.seconds ?? 0),
+        row.project?.clientName ?? '',
+        row.project?.name ?? '',
+        row.activity?.name ?? defaultActivity,
+        row.ticket,
+        row.description,
+      ],
+      seconds: row.seconds ?? 0,
+    })),
+    skipped: rows
+      .filter((row) => row.seconds === null || row.project === null)
+      .map((entry) => ({ entry, reason: entry.seconds === null ? 'running' : 'noProject' })),
+    totalHoursText: String(exported.reduce((sum, row) => sum + Math.ceil((row.seconds ?? 0) / 1800), 0) / 2),
+    totalSeconds: exported.reduce((sum, row) => sum + (row.seconds ?? 0), 0),
+  }
+}
+
 function patch<T extends { id: number }>(items: T[], id: number, change: Partial<T>): void {
   const item = items.find((candidate) => candidate.id === id)
   if (item) Object.assign(item, change)
@@ -441,6 +497,17 @@ export function createMockApi(variant: string | null): Api {
     setDefaultActivity: async (id) => {
       store.defaultActivityId = id
     },
+
+    exportPresets: async () => exportPresets(),
+    exportPreview: async (from, to) => exportPreview(store, from, to),
+    exportDefaultPath: async () => '/Users/you/Downloads/time-entries.csv',
+    // There is no save dialog in a browser: pretend the suggestion was accepted.
+    chooseExportPath: async (defaultPath) => defaultPath,
+    exportCsv: async (from, to, path) => {
+      const preview = exportPreview(store, from, to)
+      return { path, rowCount: preview.rows.length, totalHoursText: preview.totalHoursText }
+    },
+    revealFile: async () => {},
 
     // Nothing else writes to the mock, and the page is reloaded more often
     // than midnight passes.
