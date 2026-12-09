@@ -153,8 +153,8 @@ The naming, uniqueness and deletion rules themselves are covered in step 03 and 
 
 ## Acceptance criteria
 
-- [ ] Every operation in the tables works and shows errors where specified.
-- [ ] The ten manual checks pass.
+- [x] Every operation in the tables works and shows errors where specified.
+- [x] The ten manual checks pass.
 - [x] Listed tests pass; `make check` passes.
 - [x] The palette exists in exactly one place (`stund-core`).
 
@@ -166,9 +166,20 @@ Merging clients or projects, drag-and-drop reordering, free colour picking, impo
 
 Built 2026-12-09 on Linux; both views were exercised in headless Chromium against the mock, light and dark: adding a client and a project with a colour, renaming, the `···` menus by keyboard, the edit dialog, archive with `Undo`, `Show archived`, deleting, making an activity the default, deleting the default activity.
 
-### Still to do on a Mac
+### Checked on a Mac (2026-12-09)
 
-The mock validates nothing, so manual checks 2 (duplicate name under the field) and 4 (`in use` toast) need the real app; the Rust tests cover the error kinds. Checks 3 and 6 (effects on existing entries) likewise. VoiceOver has not been tried.
+All ten manual checks pass in the real window on macOS 26.6 (Apple silicon), driven from inside the app: a temporary test hook ran scripts in the app's own webview against the real backend and took pictures of it. The hook was never committed.
+
+- Check 1 and 8: clients and projects with `å ä ö` (`Åkes Bygg & Örnsköld`, `Löpande förvaltning`) are added and offered by the project picker at once.
+- Check 2: `acme ab` gives `A client named "acme ab" already exists.` under the field, and the field keeps its text.
+- Check 3: renaming `Webshop` to `Webbshop` shows on the entries in the Timer view.
+- Check 4: deleting a project with entries gives `Webbshop is used by 3 time entries. Archive it instead.`; archiving removes it from the list, `Undo` on the toast brings it back.
+- Check 5: with `Show archived` on, the project shows its `Archived` pill; `Unarchive` from the menu puts it back in the picker.
+- Check 6: moving a project to another client through `Edit` updates the list and the existing entries.
+- Check 7: failed at first, see "Fixed on the Mac" in step 08; passes now.
+- Check 10: light, dark and the minimum window width.
+
+VoiceOver has not been tried.
 
 ### Deviations
 

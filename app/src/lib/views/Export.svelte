@@ -194,7 +194,7 @@
               {#each preview.header as heading (heading)}
                 <th
                   scope="col"
-                  class="sticky top-0 h-8 border-b border-hairline bg-subtle px-2 text-caption font-medium whitespace-nowrap text-fg-muted uppercase first:pl-3.5"
+                  class="sticky top-0 h-8 border-b border-hairline bg-subtle px-1.5 text-caption font-medium whitespace-nowrap text-fg-muted uppercase first:pl-3.5"
                 >
                   {heading}
                 </th>
@@ -202,7 +202,7 @@
               <th
                 scope="col"
                 title="Actual time. Not part of the file."
-                class="sticky top-0 h-8 border-b border-hairline bg-subtle pr-3.5 pl-2 text-right text-caption font-medium whitespace-nowrap text-fg-muted uppercase"
+                class="sticky top-0 h-8 border-b border-hairline bg-subtle pr-3.5 pl-1.5 text-right text-caption font-medium whitespace-nowrap text-fg-muted uppercase"
               >
                 Tracked
               </th>
@@ -215,7 +215,7 @@
                   <td
                     title={column === 7 ? field : undefined}
                     class={[
-                      'h-8 border-b border-hairline px-2 whitespace-nowrap group-last:border-b-0 first:pl-3.5',
+                      'h-8 border-b border-hairline px-1.5 whitespace-nowrap group-last:border-b-0 first:pl-3.5',
                       // Date and hours are numbers; the description takes what is left.
                       column === 0 || column === 2 ? 'tabular-nums' : '',
                       column === 7 ? 'w-full max-w-0 truncate' : '',
@@ -225,7 +225,7 @@
                   </td>
                 {/each}
                 <td
-                  class="h-8 border-b border-hairline pr-3.5 pl-2 text-right whitespace-nowrap text-fg-muted tabular-nums group-last:border-b-0"
+                  class="h-8 border-b border-hairline pr-3.5 pl-1.5 text-right whitespace-nowrap text-fg-muted tabular-nums group-last:border-b-0"
                 >
                   {formatHm(row.seconds)}
                 </td>

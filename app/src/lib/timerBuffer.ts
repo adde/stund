@@ -62,3 +62,17 @@ export function pruneDraft(draft: EntryMeta, snapshot: Pick<Snapshot, 'tree' | '
     activityId: activityGone ? null : draft.activityId,
   }
 }
+
+/**
+ * The idle draft after the default activity changed from `previous` to
+ * `next`. A draft that still has the old default follows the change; one
+ * where another activity was picked is left alone.
+ */
+export function followDefault(
+  draft: EntryMeta,
+  previous: number | null,
+  next: number | null,
+): EntryMeta {
+  if (previous === next || draft.activityId !== previous) return draft
+  return { ...draft, activityId: next }
+}

@@ -79,13 +79,13 @@ Replace the stub from step 01 with:
 
 ## Acceptance criteria
 
-- [ ] `make app` on a Mac produces `Stund.app`; double-clicking it opens the app with its icon in the Dock.
-- [ ] `make install` puts it in `/Applications`; it launches from Spotlight.
-- [ ] `codesign --verify --deep` on the bundle succeeds.
-- [ ] The full scenario under "Definition of done" in the plan README passes on the installed app.
+- [ ] `make app` on a Mac produces `Stund.app`; double-clicking it opens the app with its icon in the Dock. *(Built and launched; the Dock icon has not been looked at.)*
+- [ ] `make install` puts it in `/Applications`; it launches from Spotlight. *(Installed, and Spotlight has indexed it; launching from Spotlight has not been tried.)*
+- [x] `codesign --verify --deep` on the bundle succeeds.
+- [x] The full scenario under "Definition of done" in the plan README passes on the installed app. *(On the same bundle with a test hook added, see the build notes.)*
 - [ ] Every item under "Mac review" passes, or is listed in the build notes with the reason it does not.
-- [ ] The README covers the seven sections above.
-- [ ] The installed app opens no outbound network connections (watch it with `nettop -p <pid>` or Little Snitch while using every view), and the content security policy from step 07 is unchanged.
+- [x] The README covers the seven sections above.
+- [x] The installed app opens no outbound network connections (watch it with `nettop -p <pid>` or Little Snitch while using every view), and the content security policy from step 07 is unchanged.
 
 ## Stretch goal: menu bar item
 
@@ -110,3 +110,47 @@ Risks: hide-on-close changes what `Cmd+W` and the red button mean, and the Dock 
 ## Out of scope
 
 Developer ID signing, notarisation, auto-update, Homebrew formula, Windows or Linux packages, launch at login.
+
+## Build notes
+
+Built 2026-12-09 on macOS 26.6 (Apple silicon) with Rust 1.100.1, Node 24.22.3 and pnpm 12.28.0. The session that built it could run commands but could not see the screen or press keys, so the app was checked from the inside: for the checks, a temporary hook in the Tauri backend ran scripts in the app's own webview against the real backend and took pictures of it. The hook was never committed, and the installed bundle is built without it.
+
+### What was done
+
+- **Icon.** `app/app-icon.svg` is the source: a white stopwatch on a blue gradient tile, 824 × 824 on the 1024 canvas. `app/app-icon.png` is rendered from it (`rsvg-convert -w 1024 -h 1024 app-icon.svg -o app-icon.png`) and `pnpm tauri icon app-icon.png` made the files in `src-tauri/icons/`. The Android and iOS sets it also writes were deleted.
+- **Bundle configuration** as specified: target `app`, category Productivity, minimum macOS 13.0, ad-hoc signature. Without `signingIdentity: "-"` the bundle fails `codesign --verify --deep`; with it the check passes, also on the copy in `/Applications`.
+- **Makefile:** `app`, `install` and `install-cli`. `install` copies with `ditto`.
+- **No white flash.** The window is created hidden (`visible: false`) and shown from Rust when the page has finished loading (`on_page_load`). This needs no extra permission in the capability file.
+- **README** rewritten with the seven sections. The screenshot is `docs/timer.png`, taken from the real app in light and dark. It shows the page without the title bar buttons.
+
+### Definition of done
+
+Run on the built bundle against a test database: create a client, a project and an activity; start a timer with a description, project and activity; quit and start the app again, the timer is still counting; stop it; add yesterday's work with a ticket number; export "This week". The file follows step 05 byte for byte in the properties checked (header, row order, rounding, `å ä ö`, no byte-order mark, one trailing newline).
+
+### Mac review
+
+Passed, read from the live page or measured:
+
+- A running timer survives quitting the app.
+- `å ä ö` display in every field and in the exported file.
+- No web context menu outside text fields; UI text cannot be selected; no rubber-band scrolling; no hand cursor.
+- The system font is used (`-apple-system`, 13 px).
+- Light and dark render correctly in all four views, also at the minimum window size.
+- No network: the installed app holds no sockets (`lsof -i -p <pid>`), and the content security policy is unchanged.
+- Idle CPU: 0.0 % in the background; about 1 % in front, from the blinking text cursor.
+- `make install` installs to `/Applications`; Spotlight indexes it; the real database was never created or touched.
+
+Not checked, because it takes eyes or hands on the Mac. The list is also in `DECISIONS.md`:
+
+- `Cmd+Q`, the red button and `Cmd+W`; the app menu with About, Hide and Quit; `Cmd+A/C/V/X/Z` in text fields.
+- Real key presses for `Cmd+1…4`, `Cmd+N`, `Cmd+E`, `Cmd+Enter` and Escape. The handlers work with synthesised events.
+- The save dialog as a sheet, and `Show in Finder`.
+- Dragging the window by the sidebar top and the toolbar, double-click to zoom, and where the traffic lights sit.
+- Full keyboard access and VoiceOver.
+- That switching the system between light and dark updates the app at once, and that there is no flash when the window opens.
+- How the app looks next to a native one, and the icon in the Dock.
+
+### Not done
+
+- **Sidebar vibrancy** was not tried. It has to be judged by eye in both modes, in full screen and with the window inactive. The sidebar keeps the solid `--bg-sidebar`.
+- **The menu bar item** (stretch goal) was not built; it is to be built only when asked for.

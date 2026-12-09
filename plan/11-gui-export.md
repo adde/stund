@@ -175,11 +175,20 @@ Other formats, choosing columns, per-client files, e-mailing or uploading the fi
 
 Built 2026-12-09 on Linux; the view was exercised in headless Chromium against the mock, light and dark: presets and dates, the warning card, fixing an entry without a project from it (it moves into the table), an invalid period, the empty period, `Ctrl+E`, and the toast.
 
-### Still to do on a Mac
+### Checked on a Mac (2026-12-09)
 
-- Manual checks 5, 6 and 8: the native save sheet, the written file, `Show in Finder`, and the folder being remembered across a restart. The backend side is tested: `export_csv` writes the golden file byte for byte and stores the folder.
+Checked in the real window on macOS 26.6 (Apple silicon), driven from inside the app: a temporary test hook ran scripts in the app's own webview against the real backend and took pictures of it. The hook was never committed.
+
+- Check 1 to 4 with real data: rows newest first, hours rounded up, the warning card with the running timer and an entry without a project, fixing that entry from the card (it moves into the table), presets, and `Custom` after changing a date.
+- Check 6: the file written by `export_csv` from the app: header and rows match the table, `å ä ö` intact, UTF-8 without a byte-order mark, one trailing newline.
+- Check 8, backend side: after an export the suggested path is in the folder used last, also after restarting the app.
+- Check 9: light and dark; at the minimum window size only the table scrolls sideways.
+- **Column widths.** With San Francisco the table was 8 px too wide at the default window size with short names. The cell padding went from 8 to 6 px a side, which makes it fit. With longer client and project names it is still wider than the window and scrolls inside its own area, as specified.
+
+### Still needs a person at the Mac
+
+- Check 5 and the visible half of check 8: the native save sheet attached to the window, with `time-entries.csv` preselected, and `Show in Finder` on the toast. The session that did the checks could not see or operate a native dialog.
 - **Manual check 7 — importing a file into Tidig — is pending.** It is the real acceptance test of the format and only the user can do it.
-- The table's columns were sized with the Linux fallback font, which is wider than San Francisco. At the default window size the table needed 66 px of horizontal scrolling there; check on the Mac whether it fits and adjust the cell padding if not.
 
 ### Deviations
 

@@ -9,7 +9,7 @@
   import { act, app } from '../state/app.svelte'
   import { openEditEntry } from '../state/entryDialog.svelte'
   import { timer } from '../state/timer.svelte'
-  import { EMPTY_META, metaOf, pruneDraft, sameMeta, syncBuffer } from '../timerBuffer'
+  import { EMPTY_META, followDefault, metaOf, pruneDraft, sameMeta, syncBuffer } from '../timerBuffer'
   import type { EntryMeta, Snapshot } from '../types'
   import ActivityPicker from './ActivityPicker.svelte'
   import ConfirmDialog from './ConfirmDialog.svelte'
@@ -37,12 +37,19 @@
   // when the view opens.
   onMount(() => descriptionInput?.focus())
 
-  // A new timer starts with the default activity.
+  // A new timer starts with the default activity, and a draft that still
+  // has it follows when another activity is made the default.
   $effect(() => {
-    if (!snapshot || timer.draftReady) return
+    if (!snapshot) return
+    const current = defaultActivity(snapshot)
     untrack(() => {
-      timer.draft = { ...timer.draft, activityId: defaultActivity(snapshot) }
-      timer.draftReady = true
+      if (timer.draftReady) {
+        timer.draft = followDefault(timer.draft, timer.draftDefault, current)
+      } else {
+        timer.draft = { ...timer.draft, activityId: current }
+        timer.draftReady = true
+      }
+      timer.draftDefault = current
     })
   })
 

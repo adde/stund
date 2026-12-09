@@ -185,6 +185,25 @@ fn end_at<Tz: TimeZone>(
     local_to_utc(end_date, end, tz)
 }
 
+/// The stored instants of an entry that begins and ends within one minute,
+/// while the form still shows that minute for both. Start and end then look
+/// the same, which is refused for anything typed; without this exception such
+/// an entry could not be opened and saved, not even to give it a project.
+fn untouched_short<Tz: TimeZone>(
+    form: &EntryForm,
+    start_time: NaiveTime,
+    end_time: NaiveTime,
+    tz: &Tz,
+) -> Option<(DateTime<Utc>, DateTime<Utc>)> {
+    let (start, end) = (form.original_start?, form.original_end?);
+    let shown = form.date.and_time(start_time);
+    let untouched = start_time == end_time
+        && end > start
+        && to_minute(local_naive(start, tz)) == shown
+        && to_minute(local_naive(end, tz)) == shown;
+    untouched.then_some((start, end))
+}
+
 /// A duration typed by the user, in whole minutes.
 fn duration_minutes(text: &str) -> Result<i64> {
     let seconds = parse_duration(text)?;
@@ -249,9 +268,13 @@ pub fn recalc<Tz: TimeZone>(mut form: EntryForm, edited: TimeField, tz: &Tz) -> 
                 Ok(end_time) => {
                     form.end_text = clock_text(end_time);
                     if let Some((start_time, start_instant)) = start {
-                        match end_at(form.date, start_time, end_time, tz) {
-                            Ok(end) => span = Some((start_instant, end)),
-                            Err(error) => end_error = Some(message(error)),
+                        if let Some(stored) = untouched_short(&form, start_time, end_time, tz) {
+                            span = Some(stored);
+                        } else {
+                            match end_at(form.date, start_time, end_time, tz) {
+                                Ok(end) => span = Some((start_instant, end)),
+                                Err(error) => end_error = Some(message(error)),
+                            }
                         }
                     }
                 }
@@ -338,6 +361,9 @@ pub fn resolve<Tz: TimeZone>(
     let end_minute = match form.last_edited {
         LastEdited::End => {
             let end_time = parse_time_of_day(&form.end_text)?;
+            if let Some((start, end)) = untouched_short(form, start_time, end_time, tz) {
+                return Ok((start, Some(end)));
+            }
             end_at(form.date, start_time, end_time, tz)?
         }
         LastEdited::Duration => {

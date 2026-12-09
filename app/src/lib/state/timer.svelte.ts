@@ -9,6 +9,8 @@ class TimerState {
   draft = $state<EntryMeta>({ ...EMPTY_META })
   /** Whether the default activity has been put into the draft yet. */
   draftReady = $state(false)
+  /** The default activity the draft was last compared with. */
+  draftDefault = $state<number | null>(null)
 
   /** The fields of the running entry as shown in the card. */
   buffer = $state<EntryMeta>({ ...EMPTY_META })

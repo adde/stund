@@ -165,9 +165,25 @@ Editing and deleting entries (09), catalog screens (10), export (11), idle detec
 
 Built 2026-12-09 on Linux; looked at in headless Chromium against the mock, light and dark.
 
-### Still to do on a Mac
+### Checked on a Mac (2026-12-09)
 
-Manual checks 3 (the `PROJ-1 | Fix login` split — the mock does not normalise; the Rust test `the_pipe_shorthand_shows_up_in_the_snapshot` covers the backend side), 5 (quit and relaunch), 8 (the CLI while the app is open) and 9 with real data need the real app. VoiceOver on the project picker has not been tried. Checks 1, 2, 4, 6, 7 and 10 were done in the browser.
+Checked in the real window on macOS 26.6 (Apple silicon), driven from inside the app: a temporary test hook ran scripts in the app's own webview against the real backend and took pictures of it. The hook was never committed.
+
+- Check 1, 2, 6 and 10 again with the real backend and San Francisco, light and dark.
+- Check 3: `PROJ-1 | Fix login` + Enter starts the timer with ticket `PROJ-1` and description `Fix login`. While idle the text is only a draft, so the split shows once the timer has started; on a running timer it shows when the field is left.
+- Check 4: the project picker by keyboard: open, type `acm`, arrow down, Enter; the focus returns to the trigger.
+- Check 5: the app was quit with a timer running and started again; the card showed the same elapsed time as `stund status`.
+- Check 8: a timer started and stopped from the CLI appears in the card within about a second.
+- Check 9: with 30 days of entries the last 14 days show, `Load older entries` reveals the rest, and the button then goes away.
+
+### Fixed on the Mac
+
+- **An untouched draft follows a new default activity.** After `Make default` on another activity, the idle card still preselected the old default until a timer had been started (step 10, manual check 7). `followDefault` in `timerBuffer.ts` moves a draft that still has the old default; a draft where another activity was picked is left alone. Tested.
+
+### Still needs a person at the Mac
+
+- VoiceOver on the project picker (the second acceptance criterion).
+- Check 7, `Continue` on a row: tried against the mock only. The command has Rust tests.
 
 ### Deviations
 

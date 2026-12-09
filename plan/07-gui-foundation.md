@@ -400,9 +400,24 @@ The timer bar and entry list (08), dialogs for entries (09), catalog screens (10
 
 Built 2026-12-09 on Linux (WSL) without the webview libraries; the user does not run the app on Linux. Tauri 2.13.0, Svelte 5.60, Vite 8.4, Tailwind 4.3.5, Vitest 5.1, pnpm 12.28, Node 24.22 (pinned in `mise.toml`).
 
-### Still to do on a Mac
+### Checked on a Mac (2026-12-09)
 
-Manual checks 2 (the window, traffic lights, dragging), 4 (the CLI starting a timer while the app is open) and 6 (idle CPU) need the real window and have not been done. Checks 1, 3 and 5 were done in headless Chromium against the mock, in light and dark; the system font there is not San Francisco, so spacing should be looked at once on the Mac.
+Checked in the real window on macOS 26.6 (Apple silicon), driven from inside the app: a temporary test hook ran scripts in the app's own webview against the real backend and took pictures of it. The hook was never committed.
+
+- `make check` passes natively, including `check-gui`. `pnpm tauri build` produces the bundle on the first try; nothing in the window code had to change for macOS.
+- Check 1 and 5: all four views in light and dark with San Francisco, and at the minimum window size. Nothing overlaps and nothing scrolls sideways.
+- Check 3: `Cmd+1…4` switch views (the key events were synthesised, see below).
+- Check 4: `stund start` and `stund stop` in a terminal show up in the open app within about a second, without disturbing the description field.
+- Check 6: 0.0 % CPU with the app in the background. In front, about 1 % in the app and 1.5 % in its web process, which is the blinking text cursor of the focused description field.
+- The webview's context menu is suppressed outside text fields, UI text cannot be selected, buttons keep the arrow cursor, and the page cannot rubber-band (read from the live page).
+
+### Still needs a person at the Mac
+
+The session that did the checks could not see the screen or press keys. Left for the user:
+
+- Check 2: the traffic lights sit well in the sidebar, and the window drags by the sidebar top and the toolbar. The drag regions are in place (sidebar top 215 × 52, toolbar 824 × 52); only the look and feel is unchecked.
+- Real key presses for `Cmd+1…4`. The handlers work; whether macOS delivers the keys to the page was not tried.
+- Tab through the sidebar: a focus ring with the keyboard, none with the mouse.
 
 ### The window code is behind a Cargo feature
 

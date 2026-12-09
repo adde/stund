@@ -1,4 +1,4 @@
-.PHONY: check check-gui test cli dev web
+.PHONY: check check-gui test cli dev web app install install-cli
 
 # Everything a step must pass before it is called done.
 check:
@@ -38,3 +38,25 @@ dev:
 # The frontend alone in a browser, against mock data: http://localhost:1420
 web:
 	cd app && pnpm dev
+
+# macOS only: build Stund.app.
+APP := target/release/bundle/macos/Stund.app
+
+app:
+ifneq ($(shell uname),Darwin)
+	@echo "make app: Stund.app can only be built on macOS." >&2; exit 1
+else
+	cd app && pnpm install --frozen-lockfile && pnpm tauri build
+	@echo "Built $(CURDIR)/$(APP)"
+endif
+
+# Replaces /Applications/Stund.app with a fresh build. Touches nothing else;
+# the database is not in the bundle.
+install: app
+	rm -rf /Applications/Stund.app
+	ditto $(APP) /Applications/Stund.app
+	@echo "Installed /Applications/Stund.app"
+
+# Puts the `stund` command in ~/.cargo/bin.
+install-cli:
+	cargo install --path crates/stund-cli

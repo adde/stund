@@ -1,29 +1,71 @@
 # Stund
 
-Stund (Swedish for "a while") is a local, single-user time tracker in the style of Toggl. You start and stop a timer, classify the time by client, project and activity, and export a date range as a CSV file that imports into Tidig without adjustment — the same format [ttsync](https://github.com/adde/ttsync) produces. Everything is stored in one SQLite file on your machine; nothing is sent anywhere.
+Stund (Swedish for "a while") is a local, single-user time tracker for macOS in the style of Toggl. You start and stop a timer, classify the time by client, project and activity, and export a date range as a CSV file that imports into Tidig without adjustment — the same format [ttsync](https://github.com/adde/ttsync) produces.
 
-The logic is a Rust library (`stund-core`). It is used through a desktop app (Tauri, with a Svelte frontend) and through the `stund` command-line tool; both work on the same database. The app is built for macOS and has so far only been run in a browser against mock data — see the build notes in `plan/` for what remains to be checked on a Mac.
+Everything is stored in one SQLite file on your machine. The app makes no network requests.
 
-## Build and run
+![The Timer view in light and dark mode](docs/timer.png)
 
-You need a current stable Rust toolchain (`rustup`) and a C compiler; SQLite is compiled in.
+## Install
 
-```sh
-make check                      # format check, lints and all tests
-cargo run -p stund-cli -- --help
-cargo install --path crates/stund-cli   # puts `stund` on your PATH
-```
+You need:
 
-## The desktop app
+- Rust, installed with [rustup](https://rustup.rs)
+- Node and pnpm, in the versions pinned in `mise.toml` (`mise install` gets both)
+- the Xcode command line tools (`xcode-select --install`)
 
 ```sh
-make web    # the frontend in a browser, against mock data
-make dev    # the real window (macOS)
+make install        # builds Stund.app and puts it in /Applications
+make install-cli    # optional: puts the `stund` command in ~/.cargo/bin
 ```
 
-Four views: **Timer** (start, stop, the entries by day, add and edit entries), **Projects** and **Activities** (the names used in the export), and **Export** (pick a period, see exactly what will be written, save the CSV).
+`make app` builds the bundle without installing it; it ends up in `target/release/bundle/macos/Stund.app`.
 
-## Using the command-line tool
+The bundle is signed ad hoc, which is enough on the Mac that built it. If you copy it to another Mac, right-click it and choose Open the first time, or run `xattr -dr com.apple.quarantine Stund.app`.
+
+## Use
+
+**Timer.** Type what you are working on and press Enter. Pick a project and an activity before or while the timer runs; changes are saved at once. The timer is a row in the database, not a process, so it keeps counting while the app is closed. Click the elapsed time to move the start.
+
+**Ticket numbers.** Typing `PROJ-123 | Did some work` as the description puts `PROJ-123` in the ticket field, as in ttsync.
+
+**Adding and editing entries.** `Add entry` opens a dialog with date, start, end and duration. The three time fields follow each other: change the duration and the end moves. Times can be typed as `9`, `930` or `09:30`, durations as `1:30`, `1.5` or `1h 30m`. Hover a row in the list to continue, edit or delete it.
+
+**Clients, projects and activities.** The Projects and Activities views hold the names used in the export. They are exported exactly as written, so they must match the names in Tidig. A project or activity that has entries cannot be deleted; archive it instead and it stops being offered for new entries.
+
+**Export.** Pick a period, check the preview, and choose `Export CSV…`. Entries without a project and a timer that is still running are left out; the view lists them and lets you fix them on the spot.
+
+| Shortcut | Does |
+|----------|------|
+| `Cmd+1` … `Cmd+4` | Timer, Projects, Activities, Export |
+| `Cmd+N` | Add an entry |
+| `Cmd+Enter` | Save the entry dialog |
+| `Cmd+E` | Export, in the Export view |
+| `Escape` | Close a dialog or a menu |
+
+## Export format
+
+The file is UTF-8 without a byte-order mark, comma-separated, with one row per entry and the newest first. **Each entry is rounded up to the next half hour on its own**, so an entry of 1 minute and one of 30 minutes both become `0.5`. An entry without an activity gets the default activity.
+
+```
+Datum,Artikel,Tid (timmar),Kund,Projekt,Aktivitet,Ärendenummer,Beskrivning
+2026-12-09,Normal,0.5,Acme AB,Webshop,Möte,,Daily
+2026-12-08,Normal,3.5,Acme AB,Webshop,Programmering,WEB-215,"Orderhistorik, paginering"
+```
+
+The full rules are in [plan/05-csv-export.md](plan/05-csv-export.md).
+
+## Your data
+
+The database is `~/Library/Application Support/stund/stund.sqlite3` (on Linux `~/.local/share/stund/stund.sqlite3`). The app and the command-line tool share it and may be open at the same time.
+
+- **Backup:** copy `stund.sqlite3` while the app is closed. While it is open, copy the three files `stund.sqlite3`, `stund.sqlite3-wal` and `stund.sqlite3-shm` together.
+- **Another file:** set the `STUND_DB` environment variable, or pass `--db <PATH>` to the command-line tool.
+- **Upgrades:** before a newer version of Stund changes the layout of the database, it saves a copy next to it named `stund.sqlite3.bak-v<old version>`.
+
+## Command-line tool
+
+`stund` does the same things from a terminal, on the same database.
 
 ```sh
 stund client add "Acme AB"
@@ -41,27 +83,38 @@ stund export                    # this week → time-entries.csv
 stund export -s 2026-12-01 -e 2026-12-07 -o week49.csv
 ```
 
-`stund <command> --help` describes every option. Times can be typed as `9`, `930` or `09:30`; durations as `1:30`, `1.5` or `1h 30m`. Typing `PROJ-123 | Did some work` as the description sets the ticket number, as in ttsync.
+| Command | Does |
+|---------|------|
+| `status`, `start`, `stop` | The timer |
+| `add` | Add a finished entry |
+| `list` | Entries by day; this week unless told otherwise |
+| `export` | Write the CSV; this week unless told otherwise |
+| `clients`, `projects`, `activities` | List the catalog |
+| `client add`, `project add`, `activity add` | Add to the catalog |
 
-Client, project and activity names are exported exactly as you typed them, so they must match the names in Tidig. Entries without a project, and a timer that is still running, are left out of the export and listed in its summary.
-
-## Where the data lives
-
-| OS | Database file |
-|----|---------------|
-| macOS | `~/Library/Application Support/stund/stund.sqlite3` |
-| Linux | `~/.local/share/stund/stund.sqlite3` |
-
-Set the `STUND_DB` environment variable, or pass `--db <PATH>`, to use another file. Before a newer version of Stund changes the layout of an existing database it saves a copy next to it, named `stund.sqlite3.bak-v<old version>`.
+`stund <command> --help` describes every option. Renaming, archiving and deleting are done in the app.
 
 ## Development
 
-The build plan in [plan/](plan/README.md) is the specification: one file per step, each with its acceptance criteria and, at the bottom, notes on where the build deviated from it.
+```sh
+make check    # format check, lints, all Rust and frontend tests, production build
+make dev      # the app with live reload
+make web      # the frontend alone in a browser, against mock data: http://localhost:1420
+```
+
+While developing, point `STUND_DB` at a scratch file so that your real data is left alone:
+
+```sh
+STUND_DB=/tmp/stund-dev.sqlite3 make dev
+```
 
 ```
 crates/stund-core   all rules: storage, catalog, entries, timer, export
 crates/stund-cli    the `stund` command: argument parsing and text output only
 app/                the desktop app: Svelte frontend, Tauri backend in app/src-tauri
+plan/               the specification, one file per build step
 ```
 
-The desktop app needs Node and pnpm (versions are pinned in `mise.toml`). `make web` runs the frontend in a browser against mock data at http://localhost:1420; `make dev` opens the real window (macOS).
+The window code of `stund-app` is behind the Cargo feature `gui`, which the Tauri CLI turns on. Without it the workspace builds and tests on a machine that has no webview libraries.
+
+[plan/](plan/README.md) is the specification: each step has its acceptance criteria and, at the bottom, notes on where the build deviated from it.

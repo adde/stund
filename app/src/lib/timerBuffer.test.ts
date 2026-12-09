@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { metaOf, pruneDraft, sameMeta, syncBuffer } from './timerBuffer'
+import { followDefault, metaOf, pruneDraft, sameMeta, syncBuffer } from './timerBuffer'
 import type { EntryMeta, EntryRow } from './types'
 
 function running(id: number, description: string, ticket = ''): EntryRow {
@@ -101,5 +101,21 @@ describe('pruneDraft', () => {
     const pruned = pruneDraft(typing, { tree: [], activities: [] })
     expect(pruned.description).toBe(typing.description)
     expect(pruned).toEqual({ ...typing, projectId: null, activityId: null })
+  })
+})
+
+describe('followDefault', () => {
+  it('moves a draft that still has the old default to the new one', () => {
+    expect(followDefault(typing, 1, 4)).toEqual({ ...typing, activityId: 4 })
+    expect(followDefault({ ...typing, activityId: null }, null, 4).activityId).toBe(4)
+  })
+
+  it('leaves a draft alone where another activity was picked', () => {
+    const picked: EntryMeta = { ...typing, activityId: 2 }
+    expect(followDefault(picked, 1, 4)).toBe(picked)
+  })
+
+  it('returns the same draft when the default did not change', () => {
+    expect(followDefault(typing, 1, 1)).toBe(typing)
   })
 })

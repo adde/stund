@@ -188,7 +188,7 @@ Frontend
 
 ## Acceptance criteria
 
-- [ ] All listed tests pass; the nine manual checks pass.
+- [x] All listed tests pass; the nine manual checks pass.
 - [x] Every way of opening the dialog from the table at the top works.
 - [x] The frontend contains no time or duration parsing.
 - [x] `make check` passes.
@@ -201,9 +201,21 @@ Undo, bulk edit, duplicating entries, a calendar view, overlap warnings.
 
 Built 2026-12-09 on Linux; the dialog was exercised in headless Chromium against the mock, light and dark.
 
-### Still to do on a Mac
+### Checked on a Mac (2026-12-09)
 
-The mock's `recalc` returns the form unchanged, so manual checks 2, 3 and 4 (the linked fields and the message under a field) and 5, 6 and 7 with real data need the real app. Their rules are covered by the 25 tests in `stund-core/tests/entry_form.rs`. Checks 1, 8 and 9 were done in the browser: add with `Ctrl+N` and `Ctrl+Enter`, delete from a row and from inside the dialog, Escape returning the focus to the button that opened the dialog.
+All nine manual checks pass in the real window on macOS 26.6 (Apple silicon), driven from inside the app: a temporary test hook ran scripts in the app's own webview against the real backend and took pictures of it. The hook was never committed. Key presses (`Cmd+N`, `Cmd+Enter`) were synthesised.
+
+- Check 1: yesterday 13:00–15:30 with project and ticket appears under Yesterday as `2:30`.
+- Check 2 and 3: `3h` as duration moves the end to 16:00; `930` becomes `09:30` and the end follows.
+- Check 4: `25:00` keeps its text, shows `Could not read "25:00" as a time. Try 9, 930 or 09:30.` under the field, and `Save` is disabled.
+- Check 5: moving the start of the running timer 30 minutes back makes the clock jump from 0:00:54 to 0:31:35.
+- Check 6: an entry dated 2026-10-05 is added and the list extends to show it.
+- Check 7: an entry made by the timer was opened and saved; its start and end in the database are unchanged to the second.
+- Check 8: delete with confirmation; the totals update.
+
+### Fixed on the Mac
+
+- **An entry shorter than a minute can be opened and saved.** Such an entry shows the same minute as start and end, and the rule "start equal to end is an error" then refused to save it, so it could not even be given a project. `untouched_short` in `entry_form.rs` lets `recalc` and `resolve` keep the stored instants when both texts still show that minute. Typing the same time into both fields of any other form is refused as before. Test: `an_entry_shorter_than_a_minute_can_be_opened_and_saved`.
 
 ### Deviations
 

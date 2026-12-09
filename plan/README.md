@@ -180,12 +180,12 @@ time-tracker/                  repository folder (keeps its current name)
 - [x] 04 Time entries and timer
 - [x] 05 CSV export
 - [x] 06 CLI
-- [ ] 07 GUI foundation — built and committed; checks that need a Mac are pending (see the step's build notes)
-- [ ] 08 GUI timer and entry list — built and committed; checks that need a Mac are pending
-- [ ] 09 GUI manual entry and editing — built and committed; checks that need a Mac are pending
-- [ ] 10 GUI projects and activities — built and committed; checks that need a Mac are pending
-- [ ] 11 GUI export — built and committed; checks that need a Mac, and the import into Tidig, are pending
-- [ ] 12 macOS packaging
+- [ ] 07 GUI foundation — builds and runs on the Mac; the traffic lights, window dragging and real key presses still need a person at the screen (see the step's build notes)
+- [ ] 08 GUI timer and entry list — checked in the real app on the Mac; VoiceOver on the project picker is pending
+- [x] 09 GUI manual entry and editing
+- [x] 10 GUI projects and activities
+- [ ] 11 GUI export — checked in the real app on the Mac; the native save sheet, `Show in Finder` and the import into Tidig are pending
+- [ ] 12 macOS packaging — `Stund.app` is built, signed and installed; the part of the Mac review that takes eyes and hands is pending
 
 ## Definition of done for the whole app
 

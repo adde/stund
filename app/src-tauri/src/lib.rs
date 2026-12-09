@@ -23,6 +23,7 @@ pub use gui::run;
 mod gui {
     use stund_core::Db;
     use tauri::Manager;
+    use tauri::webview::PageLoadEvent;
     use tauri_plugin_dialog::{DialogExt, MessageDialogKind};
 
     use crate::commands;
@@ -75,6 +76,14 @@ mod gui {
                 commands::export::cmd::export_default_path,
                 commands::export::cmd::export_csv,
             ])
+            // The window is created hidden (`visible: false`) and shown once
+            // the page has loaded, so it never appears as an empty white
+            // rectangle, which is most visible in dark mode.
+            .on_page_load(|webview, payload| {
+                if payload.event() == PageLoadEvent::Finished {
+                    let _ = webview.window().show();
+                }
+            })
             .setup(|app| {
                 watcher::start(app.handle().clone());
                 Ok(())

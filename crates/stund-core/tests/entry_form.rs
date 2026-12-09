@@ -434,6 +434,47 @@ fn saving_an_untouched_form_changes_nothing() {
     assert_eq!(saved, before);
 }
 
+#[test]
+fn an_entry_shorter_than_a_minute_can_be_opened_and_saved() {
+    let mut db = db();
+    let start = local("2026-12-08 09:00") + TimeDelta::seconds(5);
+    let end = local("2026-12-08 09:00") + TimeDelta::seconds(12);
+    let id = db.start_timer(&described("short"), start).unwrap().id;
+    let before = db.stop_timer(end).unwrap().unwrap();
+
+    // Start and end show the same minute, and that is not an error here.
+    let form = form_from_entry(&db.get_entry(id).unwrap(), &plus_one());
+    let checked = check(form.clone(), TimeField::Start);
+    assert_eq!(texts(&checked), ("09:00", "09:00", "0:00"));
+    assert!(no_errors(&checked) && checked.can_save);
+    assert_eq!(
+        resolve(&checked.form, &plus_one()).unwrap(),
+        (start, Some(end))
+    );
+
+    // Saving it with another description leaves its times alone.
+    let mut edited = checked.form;
+    edited.meta.description = "renamed".to_owned();
+    let saved = db.save_form(&edited, &plus_one(), end).unwrap();
+    assert_eq!((saved.start, saved.end), (before.start, before.end));
+    assert_eq!(saved.description, "renamed");
+
+    // Typing the same time into both fields of any other form is still refused.
+    let moved = check(
+        EntryForm {
+            start_text: "10:00".to_owned(),
+            end_text: "10:00".to_owned(),
+            ..form
+        },
+        TimeField::End,
+    );
+    assert_eq!(
+        moved.end_error.as_deref(),
+        Some("Start and end are the same.")
+    );
+    assert!(resolve(&moved.form, &plus_one()).is_err());
+}
+
 // --- Daylight saving time --------------------------------------------------------
 
 #[test]
