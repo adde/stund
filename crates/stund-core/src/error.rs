@@ -20,4 +20,11 @@ pub enum Error {
     InUse(String),
 }
 
+impl Error {
+    /// Shorthand for [`Error::Validation`].
+    pub(crate) fn validation(message: impl Into<String>) -> Error {
+        Error::Validation(message.into())
+    }
+}
+
 pub type Result<T> = std::result::Result<T, Error>;

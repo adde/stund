@@ -148,11 +148,19 @@ impl Db {
 
 ## Acceptance criteria
 
-- [ ] All tests above exist and pass.
-- [ ] `cargo run -p stund-cli` creates the database file at the printed path and a second run leaves it unchanged.
-- [ ] `sqlite3 <path> .schema` (if the tool is installed) shows the five tables and three indexes.
-- [ ] `make check` passes.
+- [x] All tests above exist and pass.
+- [x] `cargo run -p stund-cli` creates the database file at the printed path and a second run leaves it unchanged.
+- [x] `sqlite3 <path> .schema` (if the tool is installed) shows the five tables and three indexes.
+- [x] `make check` passes.
 
 ## Out of scope
 
 Typed model structs and any query beyond settings — those arrive with the step that needs them.
+
+## Build notes
+
+- **Backup uses `VACUUM INTO`**, not a file copy. A plain copy of the main file can miss changes that are still in the write-ahead log when another process has the database open; `VACUUM INTO` writes a consistent copy. The result is the same: `<name>.bak-v<old version>` next to the database, holding the data as it was before the upgrade. An older backup with the same name is replaced.
+- **Migrations take the write lock first** (`BEGIN IMMEDIATE`) and re-read `user_version` inside the transaction, so the GUI and the CLI opening a fresh file at the same moment cannot both run a migration.
+- **The "newer version" check runs before `journal_mode = WAL` is set**, because that pragma writes to the file. The test compares the file's bytes before and after.
+- **`sqlite3` is not installed on the build machine.** The schema check was done with Python's `sqlite3` module against a database created by the CLI (five tables, three `idx_…` indexes, WAL mode), and a unit test asserts the same counts.
+- Extra tests beyond the list: a failing migration leaves the file at its old version; files use WAL mode.

@@ -7,6 +7,7 @@
 
 pub mod db;
 pub mod error;
+pub mod settings;
 
-pub use db::default_db_path;
+pub use db::{Db, default_db_path};
 pub use error::{Error, Result};
