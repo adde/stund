@@ -176,7 +176,7 @@ time-tracker/                  repository folder (keeps its current name)
 
 - [x] 01 Project setup
 - [x] 02 Database
-- [ ] 03 Clients, projects, activities
+- [x] 03 Clients, projects, activities
 - [ ] 04 Time entries and timer
 - [ ] 05 CSV export
 - [ ] 06 CLI

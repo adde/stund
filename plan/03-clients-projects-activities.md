@@ -163,11 +163,20 @@ Activities
 
 ## Acceptance criteria
 
-- [ ] Every function in the API section exists with the stated signature and behaviour.
-- [ ] All listed tests pass.
-- [ ] No SQL for these tables exists outside `catalog.rs`.
-- [ ] `make check` passes.
+- [x] Every function in the API section exists with the stated signature and behaviour.
+- [x] All listed tests pass.
+- [x] No SQL for these tables exists outside `catalog.rs`.
+- [x] `make check` passes.
 
 ## Out of scope
 
 Any UI. Entry queries. Merging two clients or projects into one.
+
+## Build notes
+
+- **`get_activity(id)`** was added to the public API (the plan lists `get_client` and `get_project` only); entry validation in step 04 needs it.
+- **"No SQL for these tables outside `catalog.rs`"** holds for writes and catalog queries. `entries.rs` reads `projects`, `clients` and `activities` in the one joined `SELECT` that step 04 prescribes for `EntryDetails`.
+- **Messages use the singular for one entry:** `Webshop is used by 1 time entry. Archive it instead.`
+- **`project_entry_count` and `activity_entry_count`** return `NotFound` for an unknown id, like the rest of the API.
+- **Sorting** uses the lowercased name, then the exact name, then the id, so the order is fully determined.
+- The catalog tests live inside `catalog.rs` because the "in use" cases insert entries with raw SQL, which needs the private connection.

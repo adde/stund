@@ -14,6 +14,10 @@ pub const DB_ENV_VAR: &str = "STUND_DB";
 /// File name of the database inside the data directory.
 pub const DB_FILE_NAME: &str = "stund.sqlite3";
 
+/// SQL expression for "now" as unix seconds. Only used for the bookkeeping
+/// columns `created_at` and `updated_at`, which no logic reads.
+pub(crate) const SQL_NOW: &str = "CAST(strftime('%s', 'now') AS INTEGER)";
+
 /// How long a connection waits for another process to release its lock.
 const BUSY_TIMEOUT: Duration = Duration::from_millis(5000);
 
