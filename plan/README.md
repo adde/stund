@@ -180,7 +180,7 @@ time-tracker/                  repository folder (keeps its current name)
 - [x] 04 Time entries and timer
 - [x] 05 CSV export
 - [x] 06 CLI
-- [ ] 07 GUI foundation
+- [ ] 07 GUI foundation — built and committed; checks that need a Mac are pending (see the step's build notes)
 - [ ] 08 GUI timer and entry list
 - [ ] 09 GUI manual entry and editing
 - [ ] 10 GUI projects and activities

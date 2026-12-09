@@ -386,12 +386,57 @@ Frontend (`vitest`)
 
 ## Acceptance criteria
 
-- [ ] `make check` passes, including `pnpm check`, `pnpm test`, `pnpm build`.
+- [x] `make check` passes, including `pnpm check`, `pnpm test`, `pnpm build`.
 - [ ] The six manual checks pass (2 and the Mac-specific part of it on a Mac; 4 only if step 06 is built).
-- [ ] No `invoke(` outside `lib/api/tauri.ts`; no hex colour outside `app.css`; no `Utc::now()` or `Local` outside command wrappers and the watcher.
-- [ ] Every base component in the table exists and is shown on a development-only gallery page (reachable in browser mode at `?gallery`) in all its variants and states, in light and dark.
-- [ ] The production bundle does not contain the mock (`grep` the `dist/` output for the banner text).
+- [x] No `invoke(` outside `lib/api/tauri.ts`; no hex colour outside `app.css`; no `Utc::now()` or `Local` outside command wrappers and the watcher.
+- [x] Every base component in the table exists and is shown on a development-only gallery page (reachable in browser mode at `?gallery`) in all its variants and states, in light and dark.
+- [x] The production bundle does not contain the mock (`grep` the `dist/` output for the banner text).
 
 ## Out of scope
 
 The timer bar and entry list (08), dialogs for entries (09), catalog screens (10), export (11), bundling and icon (12), window vibrancy (12, optional).
+
+## Build notes
+
+Built 2026-12-09 on Linux (WSL) without the webview libraries; the user does not run the app on Linux. Tauri 2.13.0, Svelte 5.60, Vite 8.4, Tailwind 4.3.5, Vitest 5.1, pnpm 12.28, Node 24.22 (pinned in `mise.toml`).
+
+### Still to do on a Mac
+
+Manual checks 2 (the window, traffic lights, dragging), 4 (the CLI starting a timer while the app is open) and 6 (idle CPU) need the real window and have not been done. Checks 1, 3 and 5 were done in headless Chromium against the mock, in light and dark; the system font there is not San Francisco, so spacing should be looked at once on the Mac.
+
+### The window code is behind a Cargo feature
+
+Tauri cannot be compiled on a machine without the system webview libraries, and then `cargo test --workspace` would fail for the whole workspace. So:
+
+- `stund-app` has a feature **`gui`**, off by default, that pulls in `tauri`, `tauri-build` and the two plugins. Without it the crate is its command implementations (`*_impl`), DTOs and error type, which build and test anywhere.
+- `tauri.conf.json` sets `build.features: ["gui"]`, so `pnpm tauri dev` and `pnpm tauri build` turn it on. The binary has `required-features = ["gui"]`.
+- In each command file the Tauri wrappers are in a submodule `cmd` (`commands::timer::cmd::stop_timer`), compiled only with `gui`. `state.rs`, `watcher.rs` and `run()` likewise.
+- `make check` covers the workspace without `gui`. **`make check-gui`** lints the window code: natively on a Mac (where it is part of `make check`), and elsewhere by type-checking for `aarch64-apple-darwin` with zig and cargo-zigbuild (`mise x zig -- make check-gui`). That cross-check was run for this step and passes, so the Tauri API calls, the capability file and the configuration are verified by the compiler even though the app has not been started.
+
+### Other deviations
+
+- **TypeScript 6.0.3, not 7.** The current Vite Svelte template pins `~6.0.3`; `svelte-check` needs the JavaScript compiler API. `strict` and `noUncheckedIndexedAccess` are on.
+- **Icons in `src-tauri/icons/`** are the Tauri defaults from `tauri init`; step 12 replaces them.
+- **Startup failure.** When the database cannot be opened, a minimal second Tauri app is started that hides the window, shows the message in a native dialog (dialog plugin) and exits with code 1.
+- **`notFound` messages** are worded for the user in `error.rs`: `That entry no longer exists.`
+- **Content security policy.** As in the plan. Tauri applies it to the assets it serves itself; in `tauri dev` the page comes from the Vite server and is not subject to it (read from the Tauri source), so no `devCsp` is needed.
+- **Snapshot.** The entry query starts at the earlier of `history_from` and the Monday of this week, so the week total is right even when the history starts later.
+- **State.** `mutate` re-throws inline errors and shows every other error as a toast (then refreshes, since the snapshot is probably stale). `act(call)` is `mutate` for buttons that have no inline place for an error: everything becomes a toast and it resolves to a boolean.
+- **API.** `initApi()` is awaited in `main.ts` before the app is mounted; `api` is assigned there. The mock and the gallery are behind `import.meta.env.DEV` and are not in `dist/`.
+- **Mock variants:** `?mock=idle` (no running timer), `?mock=stale` (timer running for 14 hours), `?mock=empty` (empty database). `?theme=dark` / `?theme=light` force an appearance; `data-theme` does the same for a subtree and is how the gallery shows both modes side by side.
+- **Extra components:** `Icon` (Lucide at 16 px, stroke 1.75), `View` (toolbar plus the scrolling content area, with an optional pinned part), `Sidebar`, `MiniTimer`.
+- **Hex colours outside `app.css`:** only project colours as data, in the mock fixture and the gallery.
+
+### Tokens changed for the contrast rule
+
+`src/lib/contrast.test.ts` reads `app.css` and checks every text/background pairing in use at 4.5 : 1 and icons and control boundaries at 3 : 1, in both modes. To pass it:
+
+| Token | Plan | Now | Why |
+|-------|------|-----|-----|
+| `--fg-muted` | `#6E6E73` / `#A1A1A6` | `#636366` / `#AEAEB2` | muted text on hovered rows and on pills |
+| `--border-strong` | 18 % | 45 % black / 40 % white | input borders at 3 : 1 |
+| `--danger` (dark) | `#FF453A` | `#FF6961` | error text on dialogs |
+| `--warning` (light) | `#B25000` | `#A34A00` | text on the warning tint |
+
+Added: `--accent-fill` / `--accent-fill-hover` and `--danger-fill` / `--danger-fill-hover` (filled buttons; dark mode uses `#0071E3` and `#D92D20` so white text reaches 4.5 : 1), `--accent-text` (accent-coloured text; `#6CB4FF` in dark), `--warning-soft`, `--warning-border`, `--focus-ring`, `--backdrop`, and the two shadow values. Tailwind's default palette, type scale, radii and shadows are switched off in the theme.
+

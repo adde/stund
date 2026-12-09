@@ -52,4 +52,7 @@ The build plan in [plan/](plan/README.md) is the specification: one file per ste
 ```
 crates/stund-core   all rules: storage, catalog, entries, timer, export
 crates/stund-cli    the `stund` command: argument parsing and text output only
+app/                the desktop app: Svelte frontend, Tauri backend in app/src-tauri
 ```
+
+The desktop app needs Node and pnpm (versions are pinned in `mise.toml`). `make web` runs the frontend in a browser against mock data at http://localhost:1420; `make dev` opens the real window (macOS).

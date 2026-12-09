@@ -1,0 +1,43 @@
+// The real backend: one thin, typed function per Tauri command.
+// This is the only file that calls `invoke`.
+
+import { invoke } from '@tauri-apps/api/core'
+import { listen } from '@tauri-apps/api/event'
+import { AppError, type DateString, type ErrorKind, type Snapshot } from '../types'
+import type { Api, Unlisten } from './index'
+
+const KINDS: readonly ErrorKind[] = ['validation', 'conflict', 'inUse', 'notFound', 'internal']
+
+function isErrorKind(value: unknown): value is ErrorKind {
+  return typeof value === 'string' && (KINDS as readonly string[]).includes(value)
+}
+
+/** Turns whatever a rejected command carries into an `AppError`. */
+export function toAppError(reason: unknown): AppError {
+  if (reason instanceof AppError) return reason
+  if (typeof reason === 'object' && reason !== null && 'kind' in reason && 'message' in reason) {
+    const { kind, message } = reason
+    if (isErrorKind(kind) && typeof message === 'string') return new AppError(kind, message)
+  }
+  const detail = reason instanceof Error ? reason.message : String(reason)
+  return new AppError('internal', `Something went wrong: ${detail}`)
+}
+
+async function call<T>(command: string, args?: Record<string, unknown>): Promise<T> {
+  try {
+    return await invoke<T>(command, args)
+  } catch (reason) {
+    throw toAppError(reason)
+  }
+}
+
+function on(event: string, callback: () => void): Promise<Unlisten> {
+  return listen(event, () => callback())
+}
+
+export const tauriApi: Api = {
+  getSnapshot: (historyFrom: DateString | null) => call<Snapshot>('get_snapshot', { historyFrom }),
+  stopTimer: () => call<void>('stop_timer'),
+  onDataChanged: (callback) => on('data-changed', callback),
+  onDayChanged: (callback) => on('day-changed', callback),
+}

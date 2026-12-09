@@ -1,0 +1,260 @@
+// A stand-in backend for developing and looking at the UI in a plain browser.
+//
+// It is deliberately dumb: fixture data held in memory, mutating calls make
+// the obvious change, and nothing is validated. It exists to exercise layout
+// and interaction, not rules. It is loaded only in development.
+//
+// `?mock=idle` starts without a running timer, `?mock=stale` with one that has
+// run for 14 hours, and `?mock=empty` with an empty database.
+
+import type {
+  Activity,
+  Client,
+  ClientWithProjects,
+  DateString,
+  Day,
+  EntryRow,
+  Project,
+  ProjectRef,
+  Snapshot,
+} from '../types'
+import type { Api } from './index'
+
+export const MOCK_BANNER = 'Mock data — not connected'
+
+export interface MockEntry {
+  id: number
+  projectId: number | null
+  activityId: number | null
+  ticket: string
+  description: string
+  /** Unix seconds. */
+  start: number
+  end: number | null
+}
+
+export interface MockStore {
+  clients: Client[]
+  projects: Project[]
+  activities: Activity[]
+  entries: MockEntry[]
+  defaultActivityId: number | null
+  nextId: number
+}
+
+const pad = (value: number) => value.toString().padStart(2, '0')
+
+export function nowSeconds(): number {
+  return Math.floor(Date.now() / 1000)
+}
+
+export function localDate(seconds: number): DateString {
+  const d = new Date(seconds * 1000)
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+}
+
+function localTime(seconds: number): string {
+  const d = new Date(seconds * 1000)
+  return `${pad(d.getHours())}:${pad(d.getMinutes())}`
+}
+
+/** Unix seconds of a local date and time of day. */
+export function at(date: DateString, hours: number, minutes = 0): number {
+  const [y = 1970, m = 1, d = 1] = date.split('-').map(Number)
+  return Math.floor(new Date(y, m - 1, d, hours, minutes).getTime() / 1000)
+}
+
+export function addDays(date: DateString, days: number): DateString {
+  const [y = 1970, m = 1, d = 1] = date.split('-').map(Number)
+  const shifted = new Date(y, m - 1, d + days, 12)
+  return `${shifted.getFullYear()}-${pad(shifted.getMonth() + 1)}-${pad(shifted.getDate())}`
+}
+
+function weekday(date: DateString): number {
+  const [y = 1970, m = 1, d = 1] = date.split('-').map(Number)
+  return new Date(y, m - 1, d, 12).getDay()
+}
+
+function mondayOf(date: DateString): DateString {
+  return addDays(date, -((weekday(date) + 6) % 7))
+}
+
+const byName = <T extends { name: string }>(a: T, b: T) =>
+  a.name.toLowerCase().localeCompare(b.name.toLowerCase())
+
+function createStore(variant: string | null): MockStore {
+  const store: MockStore = {
+    clients: [],
+    projects: [],
+    activities: [
+      { id: 1, name: 'Programmering', archived: false },
+      { id: 2, name: 'Möte', archived: false },
+    ],
+    entries: [],
+    defaultActivityId: 1,
+    nextId: 100,
+  }
+  if (variant === 'empty') return store
+
+  store.activities.push({ id: 3, name: 'Code review', archived: false })
+  store.clients = [
+    { id: 1, name: 'Acme AB', archived: false },
+    { id: 2, name: 'Nordic Fika Co', archived: false },
+    { id: 3, name: 'Åre Skidklubb', archived: false },
+  ]
+  store.projects = [
+    { id: 1, clientId: 1, name: 'Webshop', color: '#3B82F6', archived: false },
+    { id: 2, clientId: 1, name: 'Support', color: '#EF4444', archived: false },
+    { id: 3, clientId: 2, name: 'Intranät', color: '#10B981', archived: false },
+    { id: 4, clientId: 2, name: 'Kassasystem', color: '#F59E0B', archived: false },
+    { id: 5, clientId: 3, name: 'Medlemsregister', color: '#8B5CF6', archived: false },
+    { id: 6, clientId: 3, name: 'Hemsida', color: '#EC4899', archived: false },
+  ]
+
+  // Two weeks of weekdays, two entries each, plus a few special cases.
+  const patterns: Array<Omit<MockEntry, 'id' | 'start' | 'end'> & { from: [number, number]; to: [number, number] }> = [
+    { projectId: 1, activityId: 1, ticket: 'PROJ-123', description: 'Checkout flow: address validation', from: [8, 30], to: [11, 45] },
+    { projectId: 1, activityId: 2, ticket: '', description: 'Standup, planning', from: [9, 0], to: [9, 15] },
+    { projectId: 3, activityId: 1, ticket: 'INT-42', description: 'Sök i personalhandboken', from: [13, 0], to: [15, 20] },
+    { projectId: 2, activityId: 1, ticket: 'SUP-7', description: 'Order export failed for customers with å, ä, ö in their name', from: [15, 30], to: [16, 10] },
+    { projectId: 5, activityId: 3, ticket: '', description: 'Review: membership renewal', from: [10, 0], to: [11, 0] },
+    { projectId: 4, activityId: 1, ticket: 'KASSA-311', description: 'Kvittoutskrift', from: [13, 15], to: [16, 45] },
+    { projectId: 6, activityId: null, ticket: '', description: '', from: [14, 0], to: [14, 40] },
+  ]
+  const today = localDate(nowSeconds())
+  let pattern = 0
+  for (let back = 13; back >= 1; back--) {
+    const date = addDays(today, -back)
+    if (weekday(date) === 0 || weekday(date) === 6) continue
+    for (let i = 0; i < 2; i++) {
+      const p = patterns[pattern++ % patterns.length]
+      if (!p) continue
+      store.entries.push({
+        id: store.nextId++,
+        projectId: p.projectId,
+        activityId: p.activityId,
+        ticket: p.ticket,
+        description: p.description,
+        start: at(date, p.from[0], p.from[1]),
+        end: at(date, p.to[0], p.to[1]),
+      })
+    }
+  }
+  const yesterday = addDays(today, -1)
+  store.entries.push(
+    // No project: shown with a warning and skipped by the export.
+    { id: store.nextId++, projectId: null, activityId: 1, ticket: '', description: 'Unsorted', start: at(yesterday, 16, 30), end: at(yesterday, 17, 15) },
+    // Ends on the next day.
+    { id: store.nextId++, projectId: 1, activityId: 1, ticket: 'OPS-9', description: 'Night deploy', start: at(yesterday, 23, 30), end: at(today, 0, 30) },
+    { id: store.nextId++, projectId: 1, activityId: 2, ticket: '', description: 'Standup', start: at(today, 8, 45), end: at(today, 9, 0) },
+  )
+
+  if (variant !== 'idle') {
+    const ago = variant === 'stale' ? 14 * 3600 + 23 * 60 : 42 * 60 + 17
+    store.entries.push({
+      id: store.nextId++,
+      projectId: 1,
+      activityId: 1,
+      ticket: 'PROJ-123',
+      description: 'Did some work',
+      start: nowSeconds() - ago,
+      end: null,
+    })
+  }
+  return store
+}
+
+export function projectRef(store: MockStore, id: number | null): ProjectRef | null {
+  const project = store.projects.find((p) => p.id === id)
+  const client = store.clients.find((c) => c.id === project?.clientId)
+  if (!project || !client) return null
+  return { id: project.id, name: project.name, color: project.color, clientId: client.id, clientName: client.name }
+}
+
+export function entryRow(store: MockStore, entry: MockEntry): EntryRow {
+  const activity = store.activities.find((a) => a.id === entry.activityId)
+  const date = localDate(entry.start)
+  const endDate = entry.end === null ? date : localDate(entry.end)
+  return {
+    id: entry.id,
+    ticket: entry.ticket,
+    description: entry.description,
+    project: projectRef(store, entry.projectId),
+    activity: activity ? { id: activity.id, name: activity.name } : null,
+    start: entry.start,
+    end: entry.end,
+    date,
+    startTime: localTime(entry.start),
+    endTime: entry.end === null ? null : localTime(entry.end),
+    endDayOffset: Math.round((at(endDate, 12) - at(date, 12)) / 86_400),
+    seconds: entry.end === null ? null : entry.end - entry.start,
+  }
+}
+
+export function projectTree(store: MockStore, includeArchived: boolean): ClientWithProjects[] {
+  return store.clients
+    .filter((client) => includeArchived || !client.archived)
+    .sort(byName)
+    .flatMap((client) => {
+      const all = store.projects.filter((p) => p.clientId === client.id)
+      const projects = all.filter((p) => includeArchived || !p.archived).sort(byName)
+      return projects.length === 0 && all.length > 0 ? [] : [{ client, projects }]
+    })
+}
+
+function snapshot(store: MockStore, historyFrom: DateString | null): Snapshot {
+  const today = localDate(nowSeconds())
+  const weekStart = mondayOf(today)
+  const from = historyFrom ?? addDays(today, -14)
+
+  const newestFirst = [...store.entries].sort((a, b) => b.start - a.start || b.id - a.id)
+  const runningEntry = newestFirst.find((entry) => entry.end === null)
+  const running = runningEntry ? entryRow(store, runningEntry) : null
+  const finished = newestFirst.filter((entry) => entry.end !== null).map((entry) => entryRow(store, entry))
+
+  const days: Day[] = []
+  for (const row of finished) {
+    if (row.date < from) continue
+    let day = days.find((candidate) => candidate.date === row.date)
+    if (!day) {
+      day = { date: row.date, finishedSeconds: 0, entries: [] }
+      days.push(day)
+    }
+    day.finishedSeconds += row.seconds ?? 0
+    day.entries.push(row)
+  }
+  if (running && running.date >= from && !days.some((day) => day.date === running.date)) {
+    days.push({ date: running.date, finishedSeconds: 0, entries: [] })
+  }
+  days.sort((a, b) => b.date.localeCompare(a.date))
+
+  return {
+    today,
+    weekStart,
+    historyFrom: from,
+    tree: projectTree(store, false),
+    activities: store.activities.filter((a) => !a.archived).sort(byName),
+    defaultActivityId: store.defaultActivityId,
+    running,
+    days,
+    weekFinishedSeconds: finished
+      .filter((row) => row.date >= weekStart && row.date <= today)
+      .reduce((sum, row) => sum + (row.seconds ?? 0), 0),
+  }
+}
+
+export function createMockApi(variant: string | null): Api {
+  const store = createStore(variant)
+  return {
+    getSnapshot: async (historyFrom) => snapshot(store, historyFrom),
+    stopTimer: async () => {
+      for (const entry of store.entries) {
+        if (entry.end === null) entry.end = Math.max(nowSeconds(), entry.start)
+      }
+    },
+    // Nothing else writes to the mock, and the page is reloaded more often
+    // than midnight passes.
+    onDataChanged: async () => () => {},
+    onDayChanged: async () => () => {},
+  }
+}

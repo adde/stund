@@ -1,0 +1,92 @@
+//! Shapes sent to the frontend. Everything is ready to display: local dates
+//! and clock times are strings, so the frontend has no time-zone work to do.
+//! All structs serialise with camelCase keys; `lib/types.ts` in the frontend
+//! mirrors them and a test per struct pins its JSON keys.
+
+use chrono::{DateTime, NaiveDate, TimeZone, Utc};
+use serde::Serialize;
+use stund_core::timeutil::local_date;
+use stund_core::{Activity, ActivityRef, ClientWithProjects, EntryDetails, ProjectRef};
+
+/// Everything the always-visible parts of the UI need.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Snapshot {
+    pub today: NaiveDate,
+    /// Monday of the current week.
+    pub week_start: NaiveDate,
+    /// First date included in `days`.
+    pub history_from: NaiveDate,
+    /// Non-archived clients and projects, for pickers.
+    pub tree: Vec<ClientWithProjects>,
+    /// Non-archived activities, for pickers.
+    pub activities: Vec<Activity>,
+    pub default_activity_id: Option<i64>,
+    pub running: Option<EntryRow>,
+    /// Newest first.
+    pub days: Vec<Day>,
+    /// Finished entries dated `week_start..=today`.
+    pub week_finished_seconds: i64,
+}
+
+/// The finished entries of one local date.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Day {
+    pub date: NaiveDate,
+    pub finished_seconds: i64,
+    /// Finished entries only, newest first.
+    pub entries: Vec<EntryRow>,
+}
+
+/// One entry, ready to display.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct EntryRow {
+    pub id: i64,
+    pub ticket: String,
+    pub description: String,
+    pub project: Option<ProjectRef>,
+    pub activity: Option<ActivityRef>,
+    /// Unix seconds.
+    pub start: i64,
+    pub end: Option<i64>,
+    /// Local date of the start.
+    pub date: NaiveDate,
+    /// Local time of day, 24-hour: `09:00`.
+    pub start_time: String,
+    pub end_time: Option<String>,
+    /// 0, or 1 when the end is on the next local date, and so on.
+    pub end_day_offset: i64,
+    /// `None` while running.
+    pub seconds: Option<i64>,
+}
+
+fn clock<Tz: TimeZone>(t: DateTime<Utc>, tz: &Tz) -> String {
+    t.with_timezone(tz).time().format("%H:%M").to_string()
+}
+
+impl EntryRow {
+    pub fn from_details<Tz: TimeZone>(details: &EntryDetails, tz: &Tz) -> EntryRow {
+        let entry = &details.entry;
+        let date = local_date(entry.start, tz);
+        EntryRow {
+            id: entry.id,
+            ticket: entry.ticket.clone(),
+            description: entry.description.clone(),
+            project: details.project.clone(),
+            activity: details.activity.clone(),
+            start: entry.start.timestamp(),
+            end: entry.end.map(|end| end.timestamp()),
+            date,
+            start_time: clock(entry.start, tz),
+            end_time: entry.end.map(|end| clock(end, tz)),
+            end_day_offset: entry
+                .end
+                .map_or(0, |end| (local_date(end, tz) - date).num_days()),
+            seconds: entry
+                .end
+                .map(|end| (end - entry.start).num_seconds().max(0)),
+        }
+    }
+}

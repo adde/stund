@@ -1,0 +1,79 @@
+//! The Stund desktop app: the Tauri backend.
+//!
+//! This crate translates requests from the frontend into calls to
+//! `stund-core` and shapes the answers for display. It contains no rules.
+//!
+//! The window itself is behind the `gui` feature. Without it the crate is
+//! only the command implementations and their data shapes, which build and
+//! test on any machine.
+
+pub mod commands;
+pub mod dto;
+pub mod error;
+
+#[cfg(feature = "gui")]
+pub mod state;
+#[cfg(feature = "gui")]
+mod watcher;
+
+#[cfg(feature = "gui")]
+pub use gui::run;
+
+#[cfg(feature = "gui")]
+mod gui {
+    use stund_core::Db;
+    use tauri::Manager;
+    use tauri_plugin_dialog::{DialogExt, MessageDialogKind};
+
+    use crate::commands;
+    use crate::state::AppState;
+    use crate::watcher;
+
+    /// Opens the database and runs the app until its window is closed.
+    pub fn run() {
+        let context = tauri::generate_context!();
+        match Db::open_default() {
+            Ok(db) => run_app(db, context),
+            Err(error) => report_startup_failure(&error.to_string(), context),
+        }
+    }
+
+    fn run_app(db: Db, context: tauri::Context) {
+        tauri::Builder::default()
+            .plugin(tauri_plugin_dialog::init())
+            .plugin(tauri_plugin_opener::init())
+            .manage(AppState::new(db))
+            .invoke_handler(tauri::generate_handler![
+                commands::snapshot::cmd::get_snapshot,
+                commands::timer::cmd::stop_timer,
+            ])
+            .setup(|app| {
+                watcher::start(app.handle().clone());
+                Ok(())
+            })
+            .run(context)
+            .expect("error while running Stund");
+    }
+
+    /// The database could not be opened: say why in a native dialog, then
+    /// exit with code 1. No window is shown.
+    fn report_startup_failure(message: &str, context: tauri::Context) {
+        let message = format!("Stund could not open its database.\n\n{message}");
+        eprintln!("stund: {message}");
+        tauri::Builder::default()
+            .plugin(tauri_plugin_dialog::init())
+            .setup(move |app| {
+                for window in app.webview_windows().values() {
+                    let _ = window.hide();
+                }
+                app.dialog()
+                    .message(message)
+                    .title("Stund")
+                    .kind(MessageDialogKind::Error)
+                    .show(|_| std::process::exit(1));
+                Ok(())
+            })
+            .run(context)
+            .expect("error while running Stund");
+    }
+}

@@ -1,0 +1,38 @@
+[package]
+name = "stund-app"
+description = "The Stund desktop app: Tauri backend."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+name = "stund_app"
+
+[[bin]]
+name = "stund-app"
+path = "src/main.rs"
+required-features = ["gui"]
+
+[features]
+# The window itself: Tauri and its plugins. Off by default, so that
+# `cargo test --workspace` also works on a machine without the webview
+# libraries. The Tauri CLI turns it on (`build.features` in tauri.conf.json).
+gui = ["dep:tauri", "dep:tauri-build", "dep:tauri-plugin-dialog", "dep:tauri-plugin-opener"]
+
+[build-dependencies]
+tauri-build = { workspace = true, optional = true }
+
+[dependencies]
+stund-core.workspace = true
+chrono.workspace = true
+serde.workspace = true
+tauri = { workspace = true, optional = true }
+tauri-plugin-dialog = { workspace = true, optional = true }
+tauri-plugin-opener = { workspace = true, optional = true }
+
+[dev-dependencies]
+serde_json.workspace = true
+tempfile.workspace = true
+
+[lints]
+workspace = true

@@ -1,0 +1,283 @@
+@import "tailwindcss";
+
+/*
+ * Design tokens. Components use the utilities generated from these
+ * (bg-surface, text-fg-muted, border-hairline, …) and never a raw colour.
+ *
+ * The values follow the system appearance. `data-theme` forces one mode for a
+ * subtree; the development gallery uses it to show both side by side.
+ */
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+
+  --bg: #ffffff;
+  --bg-sidebar: #f3f3f5;
+  --bg-surface: #ffffff;
+  --bg-subtle: #f5f5f7;
+  --bg-hover: rgb(0 0 0 / 0.04);
+  --bg-active: rgb(0 0 0 / 0.08);
+  --border: rgb(0 0 0 / 0.1);
+  --border-strong: rgb(0 0 0 / 0.45);
+  --fg: #1d1d1f;
+  --fg-muted: #636366;
+  --fg-faint: #8e8e93;
+  --accent: #0066cc;
+  /* Accent-coloured text; lighter than the accent itself in dark mode. */
+  --accent-text: #0066cc;
+  --accent-hover: #0059b3;
+  --accent-soft: rgb(0 102 204 / 0.12);
+  --on-accent: #ffffff;
+  /* Filled buttons: dark enough for white text in both modes. */
+  --accent-fill: #0066cc;
+  --accent-fill-hover: #0059b3;
+  --danger: #d70015;
+  --danger-fill: #d70015;
+  --danger-fill-hover: #bd0013;
+  --warning: #a34a00;
+  --warning-soft: rgb(178 80 0 / 0.1);
+  --warning-border: rgb(178 80 0 / 0.35);
+  --running: #248a3d;
+  --focus-ring: rgb(0 102 204 / 0.45);
+  --backdrop: rgb(0 0 0 / 0.25);
+  --shadow-popover-value: 0 8px 30px rgb(0 0 0 / 0.12), 0 0 0 0.5px rgb(0 0 0 / 0.1);
+  --shadow-dialog-value: 0 24px 80px rgb(0 0 0 / 0.22), 0 0 0 0.5px rgb(0 0 0 / 0.12);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+
+    --bg: #1e1e20;
+    --bg-sidebar: #18181a;
+    --bg-surface: #2a2a2d;
+    --bg-subtle: #262629;
+    --bg-hover: rgb(255 255 255 / 0.06);
+    --bg-active: rgb(255 255 255 / 0.1);
+    --border: rgb(255 255 255 / 0.1);
+    --border-strong: rgb(255 255 255 / 0.4);
+    --fg: #f5f5f7;
+    --fg-muted: #aeaeb2;
+    --fg-faint: #6e6e73;
+    --accent: #0a84ff;
+    --accent-text: #6cb4ff;
+    --accent-hover: #339cff;
+    --accent-soft: rgb(10 132 255 / 0.2);
+    --on-accent: #ffffff;
+    --accent-fill: #0071e3;
+    --accent-fill-hover: #0064c8;
+    --danger: #ff6961;
+    --danger-fill: #d92d20;
+    --danger-fill-hover: #c0271b;
+    --warning: #ff9f0a;
+    --warning-soft: rgb(255 159 10 / 0.14);
+    --warning-border: rgb(255 159 10 / 0.4);
+    --running: #30d158;
+    --focus-ring: rgb(10 132 255 / 0.45);
+    --backdrop: rgb(0 0 0 / 0.45);
+    --shadow-popover-value: 0 8px 30px rgb(0 0 0 / 0.45), 0 0 0 0.5px rgb(255 255 255 / 0.14);
+    --shadow-dialog-value: 0 24px 80px rgb(0 0 0 / 0.6), 0 0 0 0.5px rgb(255 255 255 / 0.16);
+  }
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --bg: #1e1e20;
+  --bg-sidebar: #18181a;
+  --bg-surface: #2a2a2d;
+  --bg-subtle: #262629;
+  --bg-hover: rgb(255 255 255 / 0.06);
+  --bg-active: rgb(255 255 255 / 0.1);
+  --border: rgb(255 255 255 / 0.1);
+  --border-strong: rgb(255 255 255 / 0.4);
+  --fg: #f5f5f7;
+  --fg-muted: #aeaeb2;
+  --fg-faint: #6e6e73;
+  --accent: #0a84ff;
+  --accent-text: #6cb4ff;
+  --accent-hover: #339cff;
+  --accent-soft: rgb(10 132 255 / 0.2);
+  --on-accent: #ffffff;
+  --accent-fill: #0071e3;
+  --accent-fill-hover: #0064c8;
+  --danger: #ff6961;
+  --danger-fill: #d92d20;
+  --danger-fill-hover: #c0271b;
+  --warning: #ff9f0a;
+  --warning-soft: rgb(255 159 10 / 0.14);
+  --warning-border: rgb(255 159 10 / 0.4);
+  --running: #30d158;
+  --focus-ring: rgb(10 132 255 / 0.45);
+  --backdrop: rgb(0 0 0 / 0.45);
+  --shadow-popover-value: 0 8px 30px rgb(0 0 0 / 0.45), 0 0 0 0.5px rgb(255 255 255 / 0.14);
+  --shadow-dialog-value: 0 24px 80px rgb(0 0 0 / 0.6), 0 0 0 0.5px rgb(255 255 255 / 0.16);
+}
+
+/* Tailwind's own palette, type scale, radii and shadows are switched off:
+   only the scales below exist. */
+@theme {
+  --color-*: initial;
+  --text-*: initial;
+  --radius-*: initial;
+  --shadow-*: initial;
+
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, "Segoe UI", sans-serif;
+
+  --text-caption: 11px;
+  --text-caption--line-height: 14px;
+  --text-small: 12px;
+  --text-small--line-height: 16px;
+  --text-body: 13px;
+  --text-body--line-height: 18px;
+  --text-section: 15px;
+  --text-section--line-height: 20px;
+  --text-title: 20px;
+  --text-title--line-height: 24px;
+  --text-timer: 30px;
+  --text-timer--line-height: 36px;
+
+  --radius-control: 6px;
+  --radius-row: 8px;
+  --radius-card: 10px;
+  --radius-dialog: 14px;
+
+  --animate-pulse-dot: pulse-dot 2s ease-in-out infinite;
+  --animate-appear: appear 160ms ease-out;
+
+  @keyframes pulse-dot {
+    0%,
+    100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.45;
+    }
+  }
+
+  @keyframes appear {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-sidebar: var(--bg-sidebar);
+  --color-surface: var(--bg-surface);
+  --color-subtle: var(--bg-subtle);
+  --color-hover: var(--bg-hover);
+  --color-active: var(--bg-active);
+  --color-hairline: var(--border);
+  --color-strong: var(--border-strong);
+  --color-fg: var(--fg);
+  --color-fg-muted: var(--fg-muted);
+  --color-fg-faint: var(--fg-faint);
+  --color-accent: var(--accent);
+  --color-accent-text: var(--accent-text);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-soft: var(--accent-soft);
+  --color-on-accent: var(--on-accent);
+  --color-accent-fill: var(--accent-fill);
+  --color-accent-fill-hover: var(--accent-fill-hover);
+  --color-danger: var(--danger);
+  --color-danger-fill: var(--danger-fill);
+  --color-danger-fill-hover: var(--danger-fill-hover);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-warning-border: var(--warning-border);
+  --color-running: var(--running);
+  --color-backdrop: var(--backdrop);
+
+  --shadow-popover: var(--shadow-popover-value);
+  --shadow-dialog: var(--shadow-dialog-value);
+}
+
+@layer base {
+  /* The page never scrolls or bounces; scrolling happens in inner areas. */
+  html,
+  body,
+  #app {
+    height: 100%;
+  }
+
+  html,
+  body {
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--fg);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    line-height: 18px;
+    -webkit-font-smoothing: antialiased;
+    /* A Mac app, not a web page: no hand cursors, no selectable chrome. */
+    cursor: default;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  button,
+  select,
+  label,
+  summary {
+    cursor: default;
+  }
+
+  input:not([type]),
+  input[type="text"],
+  input[type="search"],
+  textarea {
+    cursor: text;
+    user-select: text;
+    -webkit-user-select: text;
+  }
+
+  ::placeholder {
+    color: var(--fg-faint);
+    opacity: 1;
+  }
+
+  ::selection {
+    background: var(--accent-soft);
+  }
+
+  /* Focus is shown for keyboard users only, as a soft ring like macOS. */
+  :focus {
+    outline: none;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--focus-ring);
+    outline-offset: 1px;
+  }
+
+  dialog::backdrop {
+    background: var(--backdrop);
+  }
+}
+
+/* Text the user may want to copy (the export preview). */
+@utility selectable {
+  user-select: text;
+  -webkit-user-select: text;
+  cursor: text;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0s !important;
+    animation: none !important;
+  }
+}
