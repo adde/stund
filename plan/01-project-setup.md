@@ -184,4 +184,4 @@ Built 2026-12-09 on Linux (WSL), Rust 1.100.1.
 - **`chrono-tz`** (dev-dependency for step 04) is declared in the workspace next to the others.
 - **`.gitattributes`** with `*.csv -text` was added here rather than in step 05.
 - **`cargo run -p stund-cli` without a command** still prints the version and the database path after step 06 added the commands (see the notes there).
-- No `LICENSE` file exists although the manifests say MIT; see `DECISIONS.md`.
+- A `LICENSE` file with the MIT text was added afterwards, on the user's decision.
