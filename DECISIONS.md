@@ -101,8 +101,8 @@ Step 13. `Import from Tidig…` is in the Projects and the Activities view. I tr
 
 ### 14. The icon (step 12)
 
-**What I did:** a white stopwatch on a blue gradient tile. The source is `app/app-icon.svg`.
-**Why:** the plan suggests a stopwatch or a play triangle in the app's accent blue.
+**What I did:** a white hourglass on a coral gradient tile. The source is `app/app-icon.svg`.
+**Why:** you picked it from eight proposals, to replace the first icon (a white stopwatch on a blue tile) with a more modern one.
 **Alternative:** any other glyph or colour; changing the SVG and running two commands (in the step's build notes) replaces every size.
 
 ### 15. How the white flash is avoided (step 12)

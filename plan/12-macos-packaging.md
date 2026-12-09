@@ -117,7 +117,7 @@ Built 2026-12-09 on macOS 26.6 (Apple silicon) with Rust 1.100.1, Node 24.22.3 a
 
 ### What was done
 
-- **Icon.** `app/app-icon.svg` is the source: a white stopwatch on a blue gradient tile, 824 × 824 on the 1024 canvas. `app/app-icon.png` is rendered from it (`rsvg-convert -w 1024 -h 1024 app-icon.svg -o app-icon.png`) and `pnpm tauri icon app-icon.png` made the files in `src-tauri/icons/`. The Android and iOS sets it also writes were deleted.
+- **Icon.** `app/app-icon.svg` is the source: a white hourglass on a coral gradient tile (it replaced the first icon, a white stopwatch on a blue tile), 824 × 824 on the 1024 canvas. `app/app-icon.png` is rendered from it (`rsvg-convert -w 1024 -h 1024 app-icon.svg -o app-icon.png`) and `pnpm tauri icon app-icon.png` made the files in `src-tauri/icons/`. The Android and iOS sets it also writes were deleted.
 - **Bundle configuration** as specified: target `app`, category Productivity, minimum macOS 13.0, ad-hoc signature. Without `signingIdentity: "-"` the bundle fails `codesign --verify --deep`; with it the check passes, also on the copy in `/Applications`.
 - **Makefile:** `app`, `install` and `install-cli`. `install` copies with `ditto`.
 - **No white flash.** The window is created hidden (`visible: false`) and shown from Rust when the page has finished loading (`on_page_load`). This needs no extra permission in the capability file.

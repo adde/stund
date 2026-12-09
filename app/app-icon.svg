@@ -1,8 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
   <defs>
-    <linearGradient id="tile" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#4DA3FF"/>
-      <stop offset="1" stop-color="#0064D6"/>
+    <linearGradient id="tile" x1="0" y1="0" x2="0.4" y2="1">
+      <stop offset="0" stop-color="#FF9A62"/>
+      <stop offset="1" stop-color="#E8375A"/>
+    </linearGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff" stop-opacity="0.4"/>
+      <stop offset="0.5" stop-color="#fff" stop-opacity="0"/>
     </linearGradient>
     <filter id="shadow" x="-10%" y="-10%" width="120%" height="125%">
       <feDropShadow dx="0" dy="12" stdDeviation="14" flood-color="#000" flood-opacity="0.28"/>
@@ -10,13 +14,11 @@
   </defs>
   <!-- The tile: 824 × 824 on the 1024 canvas, as macOS icons have it. -->
   <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#tile)" filter="url(#shadow)"/>
-  <!-- A stopwatch: crown, ring, and a hand at ten past. -->
-  <g fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round" transform="translate(512 526) scale(0.84) translate(-512 -526)">
-    <path d="M452 250h120" stroke-width="52"/>
-    <path d="M512 250v60" stroke-width="52"/>
-    <path d="M706 372l40-40" stroke-width="52"/>
-    <circle cx="512" cy="556" r="232" stroke-width="56"/>
-    <path d="M512 556V420" stroke-width="52"/>
-    <path d="M512 556l88 62" stroke-width="52"/>
+  <!-- A light edge along the top of the tile. -->
+  <rect x="104" y="104" width="816" height="816" rx="181" fill="none" stroke="url(#rim)" stroke-width="8"/>
+  <!-- An hourglass: the upper half has run out, the lower half is full. -->
+  <g opacity="0.5">
+    <path d="M388 318H636L512 478z" fill="#fff" stroke="#fff" stroke-width="64" stroke-linejoin="round"/>
   </g>
+  <path d="M512 546L636 706H388z" fill="#fff" stroke="#fff" stroke-width="64" stroke-linejoin="round"/>
 </svg>
