@@ -1,0 +1,21 @@
+[package]
+name = "stund-core"
+description = "All rules of the Stund time tracker: storage, catalog, entries, timer, export."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+chrono.workspace = true
+directories.workspace = true
+rusqlite.workspace = true
+serde.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+chrono-tz.workspace = true
+serde_json.workspace = true
+tempfile.workspace = true
+
+[lints]
+workspace = true

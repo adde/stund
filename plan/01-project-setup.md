@@ -165,11 +165,23 @@ The desktop app uses this same function, not Tauri's own app-data directory, so 
 
 ## Acceptance criteria
 
-- [ ] `make check` passes from a clean checkout.
-- [ ] `cargo run -p stund-cli` prints a version line and a database path.
-- [ ] `cargo tree -p stund-core` contains neither `tauri` nor `clap`.
-- [ ] No file is created outside the repository except the data directory.
+- [x] `make check` passes from a clean checkout.
+- [x] `cargo run -p stund-cli` prints a version line and a database path.
+- [x] `cargo tree -p stund-core` contains neither `tauri` nor `clap`.
+- [x] No file is created outside the repository except the data directory.
 
 ## Out of scope
 
 Schema, any real logic, the desktop app, icons, bundling.
+
+## Build notes
+
+Built 2026-12-09 on Linux (WSL), Rust 1.100.1.
+
+- **Toolchain.** Rust was installed with rustup as described above (minimal profile plus `clippy` and `rustfmt`). The installer added `. "$HOME/.cargo/env"` to `~/.bashrc` and `~/.profile`.
+- **Test of `default_db_path`.** `std::env::set_var` is `unsafe` in edition 2024 and the workspace forbids `unsafe`, so a test cannot set `STUND_DB` in its own process. The decision is in a private function `db_path_for(Option<OsString>)` that takes the variable's value; a unit test covers it, and a CLI test (`the_database_location_can_come_from_the_environment`) sets the real variable for a child process.
+- **Directory creation.** `default_db_path` also creates the parent directory of a `STUND_DB` override, not only the default data directory, so pointing the variable at a new folder works.
+- **`chrono-tz`** (dev-dependency for step 04) is declared in the workspace next to the others.
+- **`.gitattributes`** with `*.csv -text` was added here rather than in step 05.
+- **`cargo run -p stund-cli` without a command** still prints the version and the database path after step 06 added the commands (see the notes there).
+- No `LICENSE` file exists although the manifests say MIT; see `DECISIONS.md`.

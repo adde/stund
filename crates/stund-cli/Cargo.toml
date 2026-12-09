@@ -1,0 +1,23 @@
+[package]
+name = "stund-cli"
+description = "Command-line interface to the Stund time tracker."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "stund"
+path = "src/main.rs"
+
+[dependencies]
+stund-core.workspace = true
+anyhow.workspace = true
+chrono.workspace = true
+clap.workspace = true
+
+[dev-dependencies]
+assert_cmd.workspace = true
+tempfile.workspace = true
+
+[lints]
+workspace = true
