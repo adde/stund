@@ -7,6 +7,7 @@
   import Dialog from '../components/Dialog.svelte'
   import ProjectPicker from '../components/ProjectPicker.svelte'
   import TextField from '../components/TextField.svelte'
+  import { isPopoverOpen } from '../components/overlay'
   import { app, errorMessage, refresh, toast } from '../state/app.svelte'
   import { entryDialog, requestDelete, type EntryRequest } from '../state/entryDialog.svelte'
   import { AppError, type FormCheck, type TimeField } from '../types'
@@ -61,16 +62,10 @@
     return pending
   }
 
-  // While the user types nothing is rewritten; on leaving the field or
-  // pressing Enter the backend has a look.
+  // While the user types nothing is rewritten; on leaving the field
+  // the backend has a look. Enter saves, which does the same first.
   function commit(field: TimeField) {
     if (dirty === field) void recalc(field)
-  }
-
-  function onTimeKeyDown(event: KeyboardEvent, field: TimeField) {
-    if (event.key !== 'Enter' || event.metaKey || event.ctrlKey) return
-    event.preventDefault()
-    commit(field)
   }
 
   async function save() {
@@ -101,19 +96,22 @@
     }
   }
 
+  // Listens on the window, because after a click on an empty part of the
+  // dialog the focus is on the body, outside the dialog.
   function onKeyDown(event: KeyboardEvent) {
-    // Cmd+Enter saves from anywhere in the dialog.
-    if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
-      event.preventDefault()
-      void save()
+    // A held key must not save: it may be the Enter that opened the dialog or
+    // picked a project.
+    if (event.key !== 'Enter' || event.isComposing || event.repeat) return
+    if (!open || entryDialog.pendingDelete) return
+    // Cmd+Enter saves from anywhere. Enter alone belongs to an open popover
+    // and to the buttons in the footer; on a picker, Space opens it.
+    if (!event.metaKey && !event.ctrlKey) {
+      if (event.defaultPrevented || isPopoverOpen()) return
+      const button = event.target instanceof Element ? event.target.closest('button') : null
+      if (button && !button.hasAttribute('aria-haspopup')) return
     }
-  }
-
-  function onTextKeyDown(event: KeyboardEvent) {
-    if (event.key === 'Enter' && !event.isComposing) {
-      event.preventDefault()
-      void save()
-    }
+    event.preventDefault()
+    void save()
   }
 
   function askDelete() {
@@ -127,24 +125,20 @@
   }
 </script>
 
+<svelte:window onkeydown={onKeyDown} />
+
 {#if check && form}
   <Dialog
     bind:open
     title={form.id === null ? 'Add time entry' : 'Edit time entry'}
     width={460}
     onclose={closed}
-    onkeydown={onKeyDown}
   >
     <!-- svelte-ignore a11y_autofocus -->
-    <TextField
-      label="Description"
-      bind:value={form.meta.description}
-      autofocus
-      onkeydown={onTextKeyDown}
-    />
+    <TextField label="Description" bind:value={form.meta.description} autofocus />
 
     <div class="grid grid-cols-2 gap-3">
-      <TextField label="Ticket" bind:value={form.meta.ticket} onkeydown={onTextKeyDown} />
+      <TextField label="Ticket" bind:value={form.meta.ticket} />
       <ProjectPicker
         label="Project"
         variant="field"
@@ -176,7 +170,6 @@
           error={check.startError}
           oninput={() => (dirty = 'start')}
           onblur={() => commit('start')}
-          onkeydown={(event) => onTimeKeyDown(event, 'start')}
         />
         {#if form.running}
           <TextField label="End" value="Running" disabled />
@@ -189,7 +182,6 @@
             error={check.endError}
             oninput={() => (dirty = 'end')}
             onblur={() => commit('end')}
-            onkeydown={(event) => onTimeKeyDown(event, 'end')}
           />
           <TextField
             label="Duration"
@@ -198,7 +190,6 @@
             error={check.durationError}
             oninput={() => (dirty = 'duration')}
             onblur={() => commit('duration')}
-            onkeydown={(event) => onTimeKeyDown(event, 'duration')}
           />
         {/if}
       </div>

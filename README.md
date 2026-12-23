@@ -41,7 +41,7 @@ The bundle is signed ad hoc, which is enough on the Mac that built it. If you co
 |----------|------|
 | `Cmd+1` … `Cmd+4` | Timer, Projects, Activities, Export |
 | `Cmd+N` | Add an entry |
-| `Cmd+Enter` | Save the entry dialog |
+| `Enter` or `Cmd+Enter` | Save the entry dialog |
 | `Cmd+E` | Export, in the Export view |
 | `Escape` | Close a dialog or a menu |
 
